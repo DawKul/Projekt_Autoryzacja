@@ -1,0 +1,594 @@
+% =====================================================================
+%  Projekt_autoryzacja_klienta3.tex
+%  Wersja 3 dokumentacji technicznej.
+%
+%  Dokument jest wierna kopia "Projekt_autoryzacja_klienta2" (ta sama
+%  struktura, ta sama tresc rozdzialow 1-4), uzupelniona wylacznie o to,
+%  co zostalo zrealizowane/uszczegolowione w prototypie (login.html,
+%  index.html): parametry implementacyjne, rozdzial 4.3, macierz
+%  zgodnosci i wykaz zmian.
+%
+%  Kompilacja w Overleaf: pdfLaTeX (ustawienie domyslne). Brak plikow
+%  zewnetrznych, brak bibliografii.
+%
+%  Tresc dodana wzgledem wersji 2 jest wydzielona w osobne akapity,
+%  rozpoczynajace sie od wytluszczonego slowa "Implementacja" (makro
+%  \impl), drukowane tym samym, czarnym krojem co pozostala tresc.
+%  Rozszerzenia strukturalne (rozdzial 4.3, Dodatki A i B) maja wlasne
+%  tytuly i rowniez nie sa wyrozniane kolorem.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+% --- akapity dodane w wersji 3 (naglowek ,,Implementacja'') ------------
+\newcommand{\impl}[1]{%
+  \par\medskip\noindent\hspace{\parindent}\textbf{Implementacja.}\ #1\par}
+
+% --- numeracja jak w wersji 2 (kropka po numerze w tresci) ------------
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection.}{0.6em}{}
+
+\setlist[itemize]{label=\textbullet,topsep=0.4em,itemsep=0.25em,parsep=0pt,leftmargin=1.4em}
+\setlist[itemize,2]{label=--,leftmargin=1.6em,itemsep=0.15em}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{5pt}
+\setlength{\LTcapwidth}{\textwidth}
+
+\begin{document}
+
+% =====================================================================
+%  STRONA TYTULOWA (bez numeru)
+% =====================================================================
+\thispagestyle{empty}
+\begin{center}
+\vspace*{2.0cm}
+{\LARGE\bfseries Dokumentacja Techniczna Projektu\par}
+\vspace{1.4cm}
+{\Large\bfseries Architektura i Implementacja Systemu Autoryzacji\\[0.25cm]
+Pomiędzy Botem Transakcyjnym a Użytkownikiem\par}
+\vspace{1.1cm}
+{\large Wersja 3 -- zaktualizowana o implementację prototypu\par}
+\vfill
+{\large Autor: Dawid Kulig\par}
+\vspace{0.6cm}
+{\large Data: 22 listopada 2026\par}
+\vfill
+{\large Wydział / Instytucja / Organizacja\par}
+\vspace{1.0cm}
+\end{center}
+\clearpage
+
+% =====================================================================
+%  SPIS TRESCI
+% =====================================================================
+\pagenumbering{arabic}
+\tableofcontents
+\clearpage
+
+% =====================================================================
+%  1. WPROWADZENIE
+% =====================================================================
+\section{Wprowadzenie i architektura systemu}
+
+Dynamiczny rozwój algorytmicznych rynków finansowych oraz giełd aktywów cyfrowych
+wymusił automatyzację procesów decyzyjnych i transakcyjnych. Zautomatyzowane boty
+handlowe realizują operacje w ułamkach sekund, co wymaga bezpośredniego połączenia
+programistycznego z rachunkiem inwestora. Taki układ rodzi jednak poważne wyzwanie:
+jak pozwolić programowi komputerowemu na zawieranie transakcji, nie dając mu jednocześnie możliwości kradzieży pieniędzy? Celem niniejszego projektu jest zaprojektowanie
+bezpiecznego systemu autoryzacji, który precyzyjnie kontroluje, co bot może zrobić w
+imieniu użytkownika, a jakich operacji nigdy nie wolno mu wykonać.
+
+\subsection{Cel projektu i model zaufania (Threat Model)}
+
+W najprostszym, ale bardzo niebezpiecznym podejściu, użytkownik podaje botowi bezpośrednie dane logowania do giełdy. W razie włamania na serwer bota przestępca zyskuje
+pełny dostęp do konta i może natychmiast wypłacić wszystkie środki. Projektowany system rozwiązuje ten problem poprzez zasadę ograniczonego zaufania i podział ról. Bot
+otrzymuje wyłącznie uprawnienia do handlu, natomiast fizyczny transfer pieniędzy poza
+giełdę jest dla niego technicznie niemożliwy.
+
+W systemie wyróżniono trzy główne strony:
+
+\begin{itemize}
+\item \textbf{Użytkownik (Klient):} Właściciel kapitału korzystający z aplikacji mobilnej lub
+  strony www. Potwierdza swoją tożsamość logowaniem dwuskładnikowym (np. kodem z telefonu) i ma pełną kontrolę nad systemem -- w tym przycisk natychmiastowego wyłączenia bota.
+
+\item \textbf{Serwer Zarządzający (Backend/Auth):} Główny strażnik systemu. To zaufany
+  serwer, który sprawdza, kim jest użytkownik, wydaje cyfrowe przepustki (tokeny) i
+  pilnuje, aby bot nie przekraczał ustalonych zasad bezpieczeństwa.
+
+\item \textbf{Silnik Transakcyjny (Bot):} Program realizujący strategię inwestycyjną. Jest
+  traktowany jako element o ograniczonym zaufaniu -- potrafi analizować kursy i składać zlecenia kupna lub sprzedaży, ale nie ma żadnego dostępu do opcji wypłat ani
+  poufnych danych logowania właściciela.
+\end{itemize}
+
+\subsection{Topologia sieci i przepływ danych}
+
+Żaden z kluczowych elementów systemu (baza danych, mechanizm logowania) nie jest
+bezpośrednio wystawiony na publiczny Internet. Jedynym punktem wejścia jest brama
+sieciowa (API Gateway), która działa jak recepcja: zatrzymuje podejrzany ruch, sprawdza cyfrowe bilety wstępu i dba o to, by serwery nie zostały przeciążone zbyt dużą liczbą
+zapytań.
+
+\impl{W prototypie brama otrzymała twardy limit przepustowości: 12 zapytań na
+10 sekund dla każdego klucza API, odpowiedź \texttt{429} z nagłówkiem \texttt{Retry-After},
+oraz whitelistę endpointów i metod -- żądanie spoza listy kończy się odpowiedzią
+\texttt{404 Not Found}, niezależnie od rodzaju tokenu.}
+
+\clearpage
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{5.9cm}>{\raggedright\arraybackslash}p{6.1cm}@{}}
+\caption{Typowe zagrożenia sieciowe i metody ochrony w systemie}\label{tab:zagrozenia}\\
+\toprule
+\textbf{Zagrożenie} & \textbf{Na czym polega niebezpieczeństwo?} & \textbf{Jak system się przed tym broni?}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Zagrożenie} & \textbf{Na czym polega niebezpieczeństwo?} & \textbf{Jak system się przed tym broni?}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Atak powtórzeniowy (Replay Attack) &
+Włamywacz przechwytuje poprawne zlecenie kupna i wysyła je wielokrotnie, czyszcząc konto. &
+Każde zlecenie ma unikalny numer jednorazowy (nonce) oraz ważność tylko przez kilka sekund (timestamp).\\
+\midrule
+Podsłuch transmisji (Man-in-the-Middle) &
+Ktoś w sieci publicznej próbuje podejrzeć lub zmienić przesyłane dane transakcyjne. &
+Szyfrowanie całego ruchu nowoczesnym standardem TLS 1.3 oraz blokada obcych certyfikatów (Certificate Pinning).\\
+\midrule
+Kradzież kluczy bota &
+Włamanie na maszynę, na której działa bot, i próba odczytania zapisanych kluczy. &
+Klucze są szyfrowane wielowarstwowo (Envelope Encryption) i nie mają uprawnień do wypłacania pieniędzy.\\
+\midrule
+Eskalacja uprawnień &
+Bot próbuje wykonać operację, do której nie ma prawa (np. zmienić hasło konta). &
+Brama serwerowa sprawdza cyfrową przepustkę przy każdym zapytaniu i natychmiast odrzuca nieautoryzowane polecenia.\\
+\midrule
+Kradzież tokena odświeżającego (Refresh Token) &
+Przechwycenie tokena odświeżającego i próba wielokrotnego przedłużenia nim sesji. &
+Rotacja tokenów przy każdym odświeżeniu oraz wykrywanie ponownego użycia unieważnionego tokena: cała rodzina sesji zostaje unieważniona.\\
+\midrule
+Przeciążenie usługi (Denial of Service) &
+Zalew bramy wielką liczbą żądań, mający wyczerpać zasoby serwera i zablokować obsługę prawdziwego bota. &
+Limit 12 zapytań na 10 sekund na klucz API, kolejka żądań oraz odrzucanie nadmiaru ruchu jeszcze przed warstwą aplikacji.\\
+\midrule
+Kradzież bazy danych &
+Wyciek kopii bazy z hasłami użytkowników i zaszyfrowanymi kluczami giełdowymi. &
+Hasła wyłącznie jako skrót Argon2id, klucze giełdowe w modelu envelope encryption, a klucz nadrzędny (KEK) poza bazą -- w module KMS/HSM.\\
+\end{longtable}
+
+\noindent{\footnotesize Wiersze 5--7 dodano w wersji 3 na podstawie macierzy zagrożeń
+prototypu; pozostałe wiersze pochodzą z wersji 2.\par}
+
+Komunikacja z zewnątrz (od użytkownika i od bota) jest w całości szyfrowana protokołem TLS 1.3, co uniemożliwia podejrzenie przesyłanych haseł. Z kolei wewnątrz samej
+infrastruktury serwerowej stosuje się dwustronną weryfikację mTLS (Mutual TLS).
+Oznacza to, że każdy mikroserwis posiada własny cyfrowy paszport (certyfikat x.509) i
+przed odebraniem polecenia sprawdza, czy nadawca jest autentycznym elementem naszego
+systemu, a nie złośliwym oprogramowaniem.
+
+% =====================================================================
+%  2. UWIERZYTELNIANIE
+% =====================================================================
+\clearpage
+\section{Uwierzytelnianie użytkownika i zarządzanie tożsamością}
+
+Aby system mógł chronić środki finansowe, musi mieć stuprocentową pewność, że osoba
+logująca się do panelu to faktyczny właściciel konta, a nie intruz posługujący się wyciekiem
+danych z innego serwisu. W tym rozdziale opisano mechanizmy weryfikacji tożsamości
+człowieka oraz sposób zarządzania jego sesją.
+
+\subsection{Warstwa logowania i zarządzania sesją}
+
+Proces logowania oparto na uznanych międzynarodowych standardach branżowych:
+
+\begin{itemize}
+\item \textbf{OAuth 2.0 oraz OpenID Connect (OIDC):} Standardy te pozwalają oddzielić
+  proces sprawdzania tożsamości od samego działania aplikacji. Użytkownik loguje się
+  w dedykowanym, silnie chronionym module tożsamości, a aplikacja otrzymuje jedynie bezpieczne potwierdzenie, kim jest dany użytkownik, bez konieczności ciągłego
+  operowania jego hasłem.
+
+\item \textbf{Nowoczesna ochrona haseł (Argon2id):} W bazie danych nigdy nie przechowuje
+  się haseł w formie jawnej ani w postaci prostych skrótów. Zastosowano algorytm Argon2id -- zwycięzcę międzynarodowego konkursu Password Hashing Competition.
+  Wymaga on dużej ilości pamięci RAM i czasu procesora do przeliczenia, co sprawia,
+  że próba masowego łamania haseł przez atakujących z użyciem kart graficznych
+  staje się ekonomicznie i technicznie nieopłacalna.
+
+\item \textbf{Wieloskładnikowe uwierzytelnianie (MFA / 2FA):} Samo hasło to dziś za
+  mało. Logowanie wymaga drugiego czynnika:
+  \begin{itemize}
+  \item Aplikacje uwierzytelniające (TOTP): Generowanie jednorazowych, 6-cyfrowych
+    kodów ważnych przez 30 sekund w aplikacjach takich jak Google Authenticator
+    czy Microsoft Authenticator.
+  \item Logowanie kluczami sprzętowymi (WebAuthn / Passkeys): Najwyższy dostępny
+    poziom bezpieczeństwa, wykorzystujący czytnik linii papilarnych, skan twarzy
+    lub fizyczny klucz USB (np. YubiKey). Mechanizm ten opiera się na kryptografii asymetrycznej i jest w 100\% odporny na próby wyłudzenia poświadczeń
+    (phishing), ponieważ klucz prywatny nigdy nie opuszcza urządzenia użytkownika.
+  \end{itemize}
+\end{itemize}
+
+\impl{W prototypie warstwa ta została zrealizowana jako ekran \texttt{login.html} z trzema
+zakładkami: ,,Logowanie'', ,,Rejestracja'' i ,,Passkey''. Rejestracja prowadzi użytkownika
+przez pięć kroków: dane podstawowe z akceptacją regulaminu, hasło (minimum 12 znaków,
+wielka i mała litera, cyfra, znak specjalny, wskaźnik siły), klucz TOTP z kodem QR,
+10 jednorazowych kodów zapasowych (w bazie wyłącznie skróty SHA-256) oraz podsumowanie
+konfiguracji. Logowanie wymaga hasła i kodu TOTP; trzy nieudane próby blokują konto na
+30 sekund. Kod TOTP akceptowany jest także w oknie $-$30 s, co kompensuje różnice zegarów.
+Passkey jest symulowany w WebCrypto kluczem ECDSA P-256 (odcisk = SHA-256 klucza
+publicznego), ponieważ protokół \texttt{file://} blokuje \texttt{navigator.credentials}.
+Logowanie OIDC odwzorowuje przekierowanie do dostawcy tożsamości i weryfikację
+PKCE, \texttt{state} oraz \texttt{nonce}. W wersji demonstracyjnej Argon2id zastąpiono
+PBKDF2-SHA256 ze 150\,000 iteracji, gdyż WebCrypto nie udostępnia Argon2id.
+Dodatkowo prototyp pokazuje kanał kodów jednorazowych e-mailem: skrzynka w panelu 7
+laboratorium prezentuje nadawcę \texttt{no-reply@botguard.app}, odbiorcę, temat, kod
+6-cyfrowy i termin ważności 10 minut; drugie użycie kodu kończy się odpowiedzią
+\texttt{401}, a sam kod nie trafia do dziennika zdarzeń.}
+
+\subsection{Cykl życia tokenów}
+
+Po poprawnym zalogowaniu serwer nie prosi użytkownika o hasło przy każdym kliknięciu.
+Zamiast tego wydaje parę cyfrowych identyfikatorów, zwanych tokenami, działających
+podobnie jak hotelowa karta magnetyczna.
+
+\begin{itemize}
+\item \textbf{Bilet krótkoterminowy -- Access Token (JWT):} Jest to mały, cyfrowo podpisany pakiet danych (standard JSON Web Token). Zawiera informacje o tym, kim
+  jest użytkownik i jakie ma prawa. Jest ważny bardzo krótko (od 5 do 15 minut). Jeśli
+  ktoś w jakiś sposób przechwyci taki bilet, po kilku minutach staje się on bezużyteczny. Serwer bota może błyskawicznie sprawdzić autentyczność biletu za pomocą
+  podpisu kryptograficznego (algorytm RS256 lub EdDSA), nie pytając
+  za każdym razem głównej bazy danych.
+
+\item \textbf{Karta przedłużająca -- Refresh Token:} Ponieważ bilet krótkoterminowy szybko
+  wygasa, użytkownik musiałby stale wpisywać hasło na nowo. Aby temu zapobiec,
+  aplikacja otrzymuje również bezpieczny token odświeżający. Jest on schowany w pamięci urządzenia w specjalnym, niedostępnym dla skryptów ciasteczku (HttpOnly,
+  Secure) i służy wyłącznie do pobierania nowego biletu dostępu.
+
+\item \textbf{Rotacja tokenów i wykrywanie kradzieży (Refresh Token Rotation):} Za
+  każdym razem, gdy aplikacja prosi o nowy bilet wstępu, stary token odświeżający
+  zostaje unieważniony, a użytkownik otrzymuje zupełnie nowy. Jeśli system zauważy,
+  że ktoś próbuje użyć unieważnionego już tokena odświeżającego, traktuje to jak
+  alarm o kradzieży: natychmiast blokuje całą sesję i wylogowuje wszystkie urządzenia
+  użytkownika, zmuszając do ponownej weryfikacji.
+\end{itemize}
+
+\impl{W prototypie przyjęto czas życia access tokena równy 10 minut, a token podpisywany
+jest algorytmem RS256; w panelu działa licznik pozostałego czasu (TTL), przycisk
+,,Rotuj tokeny'' oraz kontrolowana symulacja ataku ,,Atak: użyj starego RT'', po której
+cała rodzina tokenów i wszystkie sesje zostają unieważnione. Identyfikator sesji
+(\texttt{sid}) trafia na denylistę przy wylogowaniu i przy użyciu wyłącznika awaryjnego.
+Sesja demonstracyjna jest przechowywana w \texttt{sessionStorage} (klucz
+\texttt{bg.session}); w produkcji refresh token pozostaje w ciasteczku HttpOnly/Secure,
+a przeglądarka nigdy nie ma dostępu do jego treści.}
+
+% =====================================================================
+%  3. AUTORYZACJA BOTA
+% =====================================================================
+\section{Mechanizmy autoryzacji bota (M2M \& Delegated Access)}
+
+Kiedy człowiek potwierdzi już swoją tożsamość, do gry wkracza automat. Komunikacja
+między programem (botem) a serwerem zarządzającym odbywa się bez udziału człowieka
+(w modelu Machine-to-Machine). Ponieważ bot działa autonomicznie 24 godziny na dobę,
+system musi bardzo dokładnie określić granice jego swobody, zabezpieczyć sposób, w
+jaki podpisuje on swoje polecenia, oraz bezpiecznie przechowywać klucze dostępowe do
+zewnętrznych giełd.
+
+\subsection{Model uprawnień (RBAC / Scopes)}
+
+Podstawowym fundamentem bezpieczeństwa w architekturze projektu jest zasada minimalnych przywilejów. Oznacza ona, że program komputerowy otrzymuje wyłącznie te
+uprawnienia, które są absolutnie niezbędne do realizacji jego zadania -- ani jednego prawa
+więcej. W systemie zrealizowano to za pomocą kontroli dostępu opartej na rolach (RBAC)
+oraz precyzyjnych zakresów uprawnień (Scopes):
+
+\begin{itemize}
+\item \textbf{Dozwolone operacje handlowe:} Bot otrzymuje wyłącznie prawo do odczytywania aktualnych notowań rynkowych (\texttt{read:market\_data}), składania nowych zleceń
+  kupna lub sprzedaży (\texttt{trade:execute\_orders}) oraz anulowania własnych, niezrealizowanych jeszcze ofert (\texttt{trade:cancel\_orders}).
+
+\item \textbf{Całkowita blokada operacji krytycznych:} Z poziomu instancji bota całkowicie
+  wykluczono możliwość zlecania przelewów bankowych oraz wypłat kryptowalut na
+  zewnętrzne portfele (brak uprawnienia \texttt{funds:withdraw}). Nawet w sytuacji całkowitego przejęcia kontroli nad kodem bota przez cyberprzestępcę, środki finansowe
+  pozostają uwięzione na rachunku giełdowym właściciela i nie mogą zostać wyprowadzone.
+\end{itemize}
+
+{\sloppy\impl{W panelu użytkownika każdy z trzech zakresów ma osobny przełącznik, a pozycja
+\texttt{funds:withdraw} jest widoczna, lecz trwale wyłączona. Zakresy są sprawdzane przy
+każdym żądaniu (nie tylko podczas logowania), a każda zmiana uprawnień trafia do
+dziennika audytu.}\par}
+
+\subsection{Generowanie i dystrybucja poświadczeń bota}
+
+Aby serwer zarządzający miał pewność, że polecenie zakupu pochodzi od autoryzowanego
+bota, a nie od osoby podszywającej się pod niego w sieci, każda instancja otrzymuje
+unikalną parę kluczy kryptograficznych:
+
+\begin{itemize}
+\item \textbf{Identyfikator publiczny (API\_KEY):} Jawny ciąg znaków pełniący rolę numeru
+  klienta, dzięki któremu serwer wie, z jakim botem rozmawia.
+
+\item \textbf{Klucz tajny (API\_SECRET):} Poufne hasło znane wyłącznie botowi oraz serwerowi
+  (w bazie danych przechowywane wyłącznie w postaci bezpiecznego skrótu kryptograficznego).
+\end{itemize}
+
+Klucz tajny nigdy nie jest przesyłany przez sieć podczas składania zlecenia. Zamiast
+tego bot wykorzystuje go do wyliczenia cyfrowego stempla (podpisu HMAC-SHA256).
+Do treści zlecenia dokładane są dwa elementy: aktualny czas co do milisekundy (timestamp)
+oraz unikalny, jednorazowy ciąg znaków (nonce). Całość jest mieszana z kluczem tajnym,
+tworząc unikalną sumę kontrolną. Serwer po odebraniu paczki wykonuje dokładnie to
+samo obliczenie. Jeśli ktoś po drodze zmieniłby chociaż jedną cyfrę w cenie zlecenia lub
+próbował wysłać to samo polecenie ponownie po kilku sekundach, podpisy nie będą się
+zgadzać i zlecenie zostanie natychmiast odrzucone.
+
+\impl{W prototypie identyfikator bota ma postać \texttt{bk\_live\_\ldots}, a podpis obejmuje
+metodę, ścieżkę, treść żądania, timestamp i nonce. Akceptowane jest wyłącznie żądanie
+nie starsze niż 5 sekund; nonce jest zapamiętywany na 5 minut, a jego powtórzenie kończy
+się odpowiedzią \texttt{401} (replay). API\_SECRET w bazie istnieje tylko jako skrót i nigdy
+nie pojawia się w logach.}
+
+\subsection{Bezpieczne przechowywanie kluczy giełdowych użytkownika}
+
+Aby bot mógł handlować na prawdziwej giełdzie (np. Binance czy Kraken), użytkownik
+musi powierzyć platformie swoje giełdowe klucze API. Są to niezwykle wrażliwe dane,
+dlatego ich przechowywanie wymaga najwyższego poziomu ochrony:
+
+\begin{itemize}
+\item \textbf{Szyfrowanie kopertowe (Envelope Encryption):} Klucze giełdowe nigdy nie
+  są zapisywane w bazie danych w postaci jawnej. Szyfruje się je za pomocą dedykowanych kluczy szyfrujących, które z kolei są chronione przez klucz nadrzędny przechowywany w wyspecjalizowanym, sprzętowym sejfie kryptograficznym (np. AWS
+  KMS lub HashiCorp Vault). Oznacza to, że nawet wykradzenie całej bazy danych nie pozwala na odczytanie kluczy użytkowników bez dostępu do odizolowanego
+  sejfu.
+
+\item \textbf{Izolacja pamięci operacyjnej (RAM):} Klucze giełdowe są odszyfrowywane wyłącznie w ulotnej pamięci operacyjnej procesu bota na ułamek sekundy potrzebny
+  do podpisania transakcji, a następnie usuwane. Dodatkowo zablokowano możliwość
+  zapisywania zrzutów pamięci na dysk w razie awarii programu oraz wykluczono
+  przekazywanie sekretów w niechronionych plikach tekstowych czy logach systemowych.
+\end{itemize}
+
+\impl{W prototypie przyjęto konkretne parametry koperty: dla każdego klucza giełdowego
+generowany jest osobny klucz danych (DEK) w trybie AES-256-GCM, a klucz owijający
+(KEK) pozostaje w module KMS/HSM i nigdy nie trafia do aplikacji. Rotacja DEK nie
+wymaga zmiany klucza giełdowego; odszyfrowanie odbywa się wyłącznie w pamięci procesu
+handlowego, a w logach sekrety i nagłówki podpisu są maskowane.}
+
+% =====================================================================
+%  4. KONTROLA SESJI I TRANSAKCJI
+% =====================================================================
+\clearpage
+\section{Kontrola sesji i transakcji w czasie rzeczywistym}
+
+Rynki finansowe zmieniają się w ułamkach sekund, dlatego tradycyjne zapytania sieciowe
+bywają zbyt wolne. Z drugiej strony, wysoka szybkość działania automatu niesie ryzyko,
+że w przypadku błędu w algorytmie bot w ciągu kilku sekund zawrze setki niekorzystnych
+transakcji. Ostatni rozdział opisuje, jak utrzymać błyskawiczną, a jednocześnie bezpieczną
+komunikację na żywo oraz jakie bezpieczniki chronią kapitał inwestora.
+
+\subsection{Uwierzytelnianie w komunikacji Real-Time (WebSockets / gRPC)}
+
+Do błyskawicznej wymiany danych o cenach i zleceniach system wykorzystuje stałe, dwukierunkowe kanały komunikacji (WebSockets lub wydajny protokół gRPC), które działają niczym otwarta linia telefoniczna zamiast wysyłania pojedynczych wiadomości SMS.
+
+Aby nawiązać takie stałe połączenie w bezpieczny sposób, zastosowano dwuetapową
+procedurę:
+
+\begin{itemize}
+\item \textbf{Jednorazowy bilet wstępu (One-Time Ticket):} Zanim bot otworzy stały kanał transmisji, zgłasza się do serwera autoryzacji i otrzymuje jednorazowy, ważny
+  zaledwie przez kilka sekund bilet sesyjny. Dopiero okazanie tego biletu podczas nawiązywania połączenia (tzw. faza Handshake) otwiera kanał transakcyjny. Dzięki
+  temu poufne tokeny nie krążą w adresach połączeń ani w dziennikach serwerów
+  pośredniczących.
+
+\item \textbf{Cykliczna kontrola pulsu (Heartbeat i reautoryzacja):} Otwarte połączenie
+  nie jest bezterminowe. Co kilkanaście sekund serwer i bot wymieniają krótkie sygnały kontrolne potwierdzające aktywność, a co kilka minut sesja wymaga cichego
+  odświeżenia poświadczeń w tle. Jeśli użytkownik cofnie botowi dostęp, kanał komunikacyjny zostaje zerwany natychmiast -- bez czekania na wygaśnięcie sesji.
+\end{itemize}
+
+\impl{W prototypie kanał czasu rzeczywistego jest wyłącznie kanałem odczytu (notowania,
+potwierdzenia, heartbeat), a zlecenia przechodzą przez bramę REST podpisaną kluczem
+bota. Dzięki temu nawet przejęcie kanału nie pozwala ominąć limitów ani kontroli
+zakresów.}
+
+\subsection{Bezpieczniki transakcyjne (Safety Rails \& Kill Switch)}
+
+Nawet najlepiej zabezpieczony system autoryzacji nie zastąpi twardej kontroli ryzyka. W
+architekturze wbudowano dwie niezależne warstwy ochrony kapitału, działające bezpośrednio po stronie zaufanego serwera zarządzającego:
+
+\begin{itemize}
+\item \textbf{Globalny wyłącznik awaryjny (Emergency Kill Switch):} W aplikacji użytkownika znajduje się przycisk natychmiastowego zatrzymania systemu. Jego naciśnięcie w ułamku sekundy unieważnia wszystkie aktywne tokeny i klucze bota, zrywa
+  jego połączenia sieciowe oraz wysyła bezpośrednio do giełdy zbiorcze polecenie anulowania wszystkich otwartych zleceń oczekujących.
+
+\item \textbf{Twarde limity transakcyjne (Safety Rails):} Brama serwerowa pełni rolę niezależnego nadzorcy finansowego. Przed przekazaniem jakiegokolwiek zlecenia bota
+  na giełdę, serwer weryfikuje je pod kątem sztywnych reguł ustalonych przez użytkownika:
+  \begin{itemize}
+  \item Maksymalna wartość pojedynczej pozycji: Blokada zleceń przekraczających określony procent lub kwotę kapitału.
+  \item Dzienny limit straty (Max Daily Drawdown): Automatyczne zawieszenie uprawnień handlowych bota do końca doby, jeśli skumulowana strata przekroczy bezpieczny próg.
+  \item Tolerancja poślizgu cenowego: Odrzucanie transakcji w sytuacjach nagłych załamań płynności na rynku, chroniące przed zakupem aktywów po rażąco niekorzystnym kursie.
+  \end{itemize}
+\end{itemize}
+
+\impl{Wartości domyślne w prototypie: maksymalna pozycja 25\% kapitału, dzienny limit
+straty 3\%, tolerancja poślizgu 0,5\% oraz lista dozwolonych par handlowych
+(BTC/USDT, ETH/USDT, SOL/USDT) -- zlecenie na parze spoza listy jest odrzucane.
+Limity i przełączniki zakresów egzekwuje serwer, a każda zmiana trafia do dziennika
+audytu; kill switch unieważnia \texttt{sid} bota i anuluje jego zlecenia, natomiast
+sesja użytkownika pozostaje aktywna.}
+
+\subsection{Dziennik audytu decyzji bramy}
+
+Aby każdą decyzję bezpieczeństwa można było później odtworzyć, system prowadzi
+dziennik audytu. Trafiają do niego zarówno zdarzenia poprawne (logowanie z TOTP,
+rotacja refresh tokena), jak i odrzucenia: powtórzony nonce, żądanie z zakresem
+\texttt{funds:withdraw}, użycie unieważnionego refresh tokena, unieważnienie sesji czy
+uruchomienie wyłącznika awaryjnego. Wpis zawiera czas, treść zdarzenia i kategorię
+(operacja poprawna, ostrzeżenie, błąd), ale nigdy nie zawiera sekretów, tokenów ani
+danych osobowych. Dziennik jest tylko do dopisywania -- aplikacja nie udostępnia
+operacji edycji ani usuwania wpisów, a w panelu administratora jest widoczny na żywo.
+
+% =====================================================================
+%  DODATEK A - MACIERZ ZGODNOSCI
+% =====================================================================
+\clearpage
+\section*{Dodatek A. Macierz zgodności implementacji z dokumentacją}
+\addcontentsline{toc}{section}{Dodatek A. Macierz zgodności implementacji z dokumentacją}
+
+Dodatek nowy w wersji 3. Zestawia wszystkie wymagania z rozdziałów 1--4 dokumentacji
+z miejscami ich realizacji w prototypie (\texttt{login.html}, \texttt{index.html},
+\texttt{Prototyp\_autoryzacja.html}). Liczba wymagań: 41, w tym 26 zrealizowanych
+w interfejsie, 12 w prototypie kryptograficznym i 3 opisanych architektonicznie.
+Dodatkowo ujęto 3 rozszerzenia wykraczające poza dokumentację klienta
+(rozdz. 4.3). Ten sam zestaw jest
+dostępny w aplikacji w widoku ,,Zgodność z dokumentacją'' (44 wiersze).
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.25cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{1.5cm}@{}}
+\caption{Macierz zgodności implementacji z wymaganiami dokumentacji}\label{tab:zgodnosc}\\
+\toprule
+\textbf{ID} & \textbf{Wymaganie z dokumentacji} & \textbf{Gdzie w projekcie} & \textbf{Status}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Wymaganie z dokumentacji} & \textbf{Gdzie w projekcie} & \textbf{Status}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1.1.1 & Trzy strony zaufania: użytkownik, serwer zarządzający, bot; brak bezpośredniego zaufania użytkownik--bot & Panel administratora: architektura i strefy zaufania & ui\\
+1.1.2 & Serwer zarządzający jest jedynym pośrednikiem do giełdy; bot nie ma dostępu do bazy ani KMS & Panel administratora: strefy zaufania & ui\\
+1.1.3 & Dwie niezależne bariery wypłat: uprawnienia platformy i zakres klucza giełdowego & Profil użytkownika: uprawnienia bota & ui\\
+1.1.4 & Użytkownik może w każdej chwili odebrać botowi dostęp (kill switch) & Profil użytkownika: wyłącznik awaryjny & ui\\
+\midrule
+1.2.1 & API Gateway jako jedyny punkt wejścia do środowiska wewnętrznego & Panel administratora: strefy zaufania & ui\\
+1.2.2 & Rate limiting chroniący przed zalewem żądań (12 zapytań / 10 s na klucz) & Panel administratora: brama API & ui\\
+1.2.3 & Denylist sesji i tokenów sprawdzana przy każdym żądaniu & Panel administratora: brama API & ui\\
+1.2.4 & mTLS i certyfikaty x.509 między mikroserwisami & Panel administratora: brama API & proto\\
+1.2.5 & TLS 1.3 + Certificate Pinning dla klientów zewnętrznych & Panel administratora: brama API & proto\\
+1.2.6 & Szyfrowanie kanału i integralność treści (HMAC) & Laboratorium: panel 6 & proto\\
+1.2.7 & Izolacja strefy wewnętrznej: baza i KMS/HSM bez dostępu z internetu & Panel administratora: klucz giełdowy & ui\\
+1.2.8 & Ruch botów ograniczony do dozwolonych endpointów i metod & Panel administratora: brama API & ui\\
+\midrule
+2.1.1 & Logowanie przez OIDC / zewnętrznego dostawcę tożsamości & \texttt{login.html}: dostawca tożsamości & ui\\
+2.1.2 & Hasła hashowane funkcją odporną na GPU (Argon2id; demo: PBKDF2-SHA256 150k) & \texttt{login.html}: rejestracja, krok 2 & proto\\
+2.1.3 & MFA: TOTP -- 6-cyfrowy kod, 30 s, okno $\pm$30 s & \texttt{login.html}: logowanie i krok 3; laboratorium: panel 7 (e-mail z kodem) & ui\\
+2.1.4 & Passkeys / klucze sprzętowe WebAuthn odporne na phishing & \texttt{login.html}: zakładka Passkey (ECDSA P-256) & proto\\
+\midrule
+2.2.1 & Access Token JWT RS256 z krótkim TTL (5--15 min) & Profil: sesja i tokeny & ui\\
+2.2.2 & Refresh Token HttpOnly + rotacja przy każdym użyciu & Profil: sesja i tokeny, ,,Rotuj tokeny'' & ui\\
+2.2.3 & Wykrywanie ponownego użycia refresh tokena i blokada rodziny tokenów & Profil: sesja i tokeny, ,,Atak: użyj starego RT'' & ui\\
+\midrule
+3.1.1 & Zakres \texttt{read:market\_data} -- bot czyta dane rynkowe & Profil: uprawnienia bota & ui\\
+3.1.2 & Zakres \texttt{trade:execute\_orders} -- składanie zleceń & Profil: uprawnienia bota & ui\\
+3.1.3 & Zakres \texttt{trade:cancel\_orders} -- anulowanie zleceń & Profil: uprawnienia bota & ui\\
+3.1.4 & \texttt{funds:withdraw} nigdy nie jest nadawany botowi (zablokowane także na giełdzie) & Profil: uprawnienia bota (przełącznik wyłączony na stałe) & ui\\
+3.1.5 & Weryfikacja zakresów przy każdym żądaniu, nie tylko przy logowaniu & Panel administratora: brama API & ui\\
+3.2.1 & Para API\_KEY / API\_SECRET dla bota & Panel administratora: poświadczenia bota & ui\\
+3.2.2 & HMAC-SHA256 podpisujący żądanie wraz z timestampem (okno 5 s) & Laboratorium: panel 3 & proto\\
+3.2.3 & Nonce jednorazowy -- powtórzone żądanie jest odrzucane & Laboratorium: panel 3 & proto\\
+3.2.4 & Podpis obejmuje całą treść; zmiana jednego znaku unieważnia żądanie & Laboratorium: panel 3 & proto\\
+3.3.1 & Klucz giełdowy nigdy nie jest przechowywany jawnie & Panel administratora: klucz giełdowy & arch\\
+3.3.2 & Envelope encryption: DEK AES-256-GCM, KEK w KMS/HSM & Panel administratora: klucz giełdowy & arch\\
+3.3.3 & Odszyfrowanie wyłącznie w pamięci procesu; brak sekretów w logach & Panel administratora: klucz giełdowy & arch\\
+\midrule
+4.1.1 & Bilet jednorazowy do otwarcia kanału real-time & Laboratorium: panel 5 & proto\\
+4.1.2 & Handshake i heartbeat wykrywający zerwanie połączenia & Laboratorium: panel 5 & proto\\
+4.1.3 & Natychmiastowe zerwanie kanału po cofnięciu uprawnień lub kill switch & Laboratorium: panel 5 & proto\\
+4.1.4 & Kanał real-time tylko do odczytu; zlecenia przechodzą przez bramę REST & Laboratorium: panel 5 & proto\\
+\midrule
+4.2.1 & Twardy limit maksymalnej pozycji (\% kapitału) & Profil: twarde limity ochronne & ui\\
+4.2.2 & Dzienny limit straty (drawdown) & Profil: twarde limity ochronne & ui\\
+4.2.3 & Tolerancja poślizgu cenowego & Profil: twarde limity ochronne & ui\\
+4.2.4 & Lista dozwolonych par handlowych -- inne są odrzucane & Profil: dozwolone pary handlowe & ui\\
+4.2.5 & Limity egzekwowane po stronie serwera, nie w kodzie bota & Profil: twarde limity ochronne & ui\\
+4.2.6 & Kill switch unieważnia tokeny, klucze bota i anuluje zlecenia & Profil: wyłącznik awaryjny & ui\\
+\midrule
+4.3.1 & Dziennik audytu decyzji bramy -- rozszerzenie poza dokumentację klienta & Panel administratora: dziennik audytu & extra\\
+4.3.2 & Ekran logowania i rejestracji z MFA -- rozszerzenie poza dokumentację klienta & \texttt{login.html} & extra\\
+4.3.3 & Macierz zgodności z dokumentacją -- to zestawienie & Zgodność z dokumentacją & extra\\
+\end{longtable}
+
+\noindent\textbf{Legenda statusów:} \texttt{ui} -- działa w interfejsie;
+\texttt{proto} -- prototyp kryptograficzny (WebCrypto / laboratorium);
+\texttt{arch} -- architektura opisana, wdrożenie poza zakresem demonstracji;
+\texttt{extra} -- element dodany ponad dokumentację.
+\endgroup
+
+% =====================================================================
+%  DODATEK B - WYKAZ ZMIAN
+% =====================================================================
+\clearpage
+\section*{Dodatek B. Wykaz zmian względem wersji 2}
+\addcontentsline{toc}{section}{Dodatek B. Wykaz zmian względem wersji 2}
+
+Dokument powstaje przez skopiowanie wersji 2 i zmodyfikowanie wyłącznie tych miejsc,
+które zmieniły się w projekcie. W treści każdy dodany akapit zaczyna się od wytłuszczonego
+słowa ,,Implementacja'', a Tabela 1 ma pod sobą przypis o wierszach 5--7.
+
+\begin{itemize}[itemsep=0.12em]
+\item \textbf{Strona tytułowa:} dodano wiersz ,,Wersja 3 -- zaktualizowana
+  o implementację prototypu''. Tytuł, autor, data i instytucja bez zmian.
+
+\item \textbf{Rozdział 1.2:} dopisano akapit o parametrach bramy: limit 12 zapytań na
+  10 sekund na klucz API, whitelista endpointów i metod, odpowiedź \texttt{429} z
+  nagłówkiem \texttt{Retry-After}.
+
+\item \textbf{Tabela 1:} pozostawiono cztery pierwotne zagrożenia i dodano trzy
+  wiersze z macierzy zagrożeń prototypu (kradzież tokena odświeżającego, przeciążenie
+  usługi, kradzież bazy); przypis pod tabelą wskazuje wiersze 5--7 jako nowe.
+
+\item \textbf{Rozdział 2.1:} dodano akapit o realizacji w \texttt{login.html}: trzy
+  zakładki, rejestracja w pięciu krokach, polityka hasła, blokada po trzech próbach,
+  okno TOTP $-$30 s, 10 kodów zapasowych jako skróty SHA-256, passkey ECDSA P-256,
+  symulacja OIDC z PKCE/\texttt{state}/\texttt{nonce}, PBKDF2-SHA256 zamiast Argon2id;
+  dodano kartę ,,Kanał e-mail z kodem'' (panel 7): nadawca, odbiorca, kod, ważność 10 min.
+
+\item \textbf{Rozdział 2.2:} dopisano TTL tokena 10 minut, podpis RS256, rotację
+  i symulację ataku ponownego użycia refresh tokena, denylistę \texttt{sid} oraz
+  różnicę między \texttt{sessionStorage} a ciasteczkiem HttpOnly/Secure.
+
+\item \textbf{Rozdział 3.1:} dodano informację o trzech przełącznikach zakresów, trwale
+  wyłączonym \texttt{funds:withdraw}, weryfikacji zakresów przy każdym żądaniu i wpisach
+  w dzienniku audytu.
+
+\item \textbf{Rozdział 3.2:} dopisano format \texttt{bk\_live\_\ldots}, skład podpisu
+  (metoda, ścieżka, treść, timestamp, nonce), okno 5 sekund, cache nonce 5 minut,
+  odpowiedź \texttt{401} przy powtórzeniu oraz przechowywanie sekretu wyłącznie jako skrót.
+
+\item \textbf{Rozdział 3.3:} dopisano parametry koperty: DEK AES-256-GCM dla każdego
+  klucza giełdowego, KEK w KMS/HSM, rotacja DEK bez zmiany klucza giełdowego,
+  odszyfrowanie tylko w RAM i maskowanie sekretów w logach.
+
+\item \textbf{Rozdział 4.1:} dopisano, że kanał real-time jest tylko do odczytu,
+  a zlecenia przechodzą przez podpisaną bramę REST.
+
+\item \textbf{Rozdział 4.2:} dopisano wartości domyślne limitów (25\% kapitału, 3\%,
+  0,5\%), listę dozwolonych par (BTC/USDT, ETH/USDT, SOL/USDT), egzekwowanie po stronie
+  serwera oraz unieważnienie \texttt{sid} przez kill switch.
+
+\item \textbf{Rozdział 4.3 (nowy):} ,,Dziennik audytu decyzji bramy'' -- zakres wpisów,
+  kategorie zdarzeń, brak sekretów i danych osobowych, tryb tylko do dopisywania.
+
+\item \textbf{Dodatek A (nowy):} macierz zgodności: 41 wymagań z rozdziałów 1--4
+  (26 \texttt{ui}, 12 \texttt{proto}, 3 \texttt{arch}) oraz 3 rozszerzenia poza
+  dokumentację klienta (\texttt{extra}); widok ,,Zgodność z dokumentacją''.
+
+\item \textbf{Pliki prototypu objęte dokumentacją:} \texttt{login.html} (logowanie,
+  rejestracja w pięciu krokach, TOTP, passkey, OIDC, tryb demo), \texttt{index.html}
+  (widoki: profil użytkownika, panel administratora, zgodność z dokumentacją,
+  laboratorium; brama sesji i wylogowanie) oraz \texttt{Prototyp\_autoryzacja.html}
+  osadzany w widoku laboratorium (7 paneli).
+\end{itemize}
+
+\noindent\textbf{Bez zmian pozostały:} tytuł i metadane strony tytułowej, wstęp rozdziału 1,
+rozdział 1.1, wstępy rozdziałów 2, 3 i 4, treść rozdziałów 2.1--4.2 poza dopisanymi
+akapitami oraz cztery pierwotne wiersze Tabeli 1.
+
+\noindent\textbf{Uwaga techniczna:} akapity dodane w wersji 3 są czarne, mają ten sam
+krój co tekst pierwotny i zaczynają się od słowa ,,Implementacja''. Dokument kompiluje
+się w Overleafie pdfLaTeX-em i nie wymaga żadnych plików zewnętrznych.
+
+\end{document}
+

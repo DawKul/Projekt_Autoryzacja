@@ -1,0 +1,11 @@
+# LaTeX / edytory
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+~$*
+
+# systemowe
+Thumbs.db
+.DS_Store

@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BotGuard – autoryzacja Bot ↔ Użytkownik</title>
+<style>
+:root{--bg:#eef1f6;--c:#fff;--t:#17202e;--m:#64718a;--b:#dde3ec;--p:#1f3a68;--ac:#2e6bf0;--ok:#118a4a;--okb:#e2f5ea;--er:#c0392b;--erb:#fdeceb;--wn:#a86a00;--wnb:#fff3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1218;--c:#171d27;--t:#e7ebf2;--m:#93a0b6;--b:#2a3342;--p:#8fb0ee;--ac:#6c9bff;--ok:#4cc27f;--okb:#12301f;--er:#ff7b72;--erb:#38171a;--wn:#e3b341;--wnb:#33280d}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,'Segoe UI',sans-serif;background:var(--bg);color:var(--t)}
+.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 24px;background:var(--c);border-bottom:1px solid var(--b);position:sticky;top:0;z-index:5}
+.brand{font-weight:800;font-size:17px;color:var(--p)}.brand small{display:block;font-weight:400;font-size:11px;color:var(--m)}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}nav a{padding:8px 14px;border-radius:8px;color:var(--m);text-decoration:none;font-weight:600}nav a.on{background:var(--ac);color:#fff}
+.role{font-size:12px;color:var(--m)}main{max-width:1180px;margin:0 auto;padding:22px 24px 40px}
+.hero{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#1f3a68,#2e6bf0);color:#fff;border-radius:14px;padding:22px 26px;flex-wrap:wrap}
+.hero h1{margin:0;font-size:24px}.hero p{margin:2px 0 0;opacity:.85}.hero>div:nth-child(2){flex:1}
+.av{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-weight:800;font-size:22px}
+.st{padding:6px 14px;border-radius:99px;font-weight:700;font-size:12px;background:var(--okb);color:var(--ok)}.st.bad{background:var(--erb);color:var(--er)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:16px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:18px}.card h2{margin:0 0 4px;font-size:15px}.card>p{margin:0 0 12px;color:var(--m);font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--b)}.row:first-of-type{border-top:0}.row small{color:var(--m);display:block}
+.bd{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:var(--okb);color:var(--ok);white-space:nowrap}.bd.w{background:var(--wnb);color:var(--wn)}.bd.e{background:var(--erb);color:var(--er)}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:7px 13px;font-weight:600;cursor:pointer}button.g2{background:transparent;color:var(--ac);border:1px solid var(--b)}
+button.kill{background:var(--er);width:100%;padding:14px;font-size:15px}
+.sw{position:relative;width:40px;height:22px;flex:none}.sw input{opacity:0;width:0;height:0}.sw i{position:absolute;inset:0;background:var(--b);border-radius:99px;transition:.2s;cursor:pointer}
+.sw i:before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.sw input:checked+i{background:var(--ok)}.sw input:checked+i:before{transform:translateX(18px)}.sw input:disabled+i{opacity:.4;cursor:not-allowed}
+input[type=range]{width:100%;accent-color:var(--ac)}.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:5px 12px;border-radius:99px;border:1px solid var(--b);cursor:pointer;font-weight:600;color:var(--m);background:transparent}.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}.kpi .card b{display:block;font-size:28px;color:var(--p)}.kpi span{color:var(--m);font-size:12px}
+h3{margin:26px 0 10px;font-size:16px;color:var(--p)}.band{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px dashed var(--b)}
+.band>b{min-width:150px;font-size:12px;color:var(--m)}.node{background:var(--c);border:1px solid var(--b);padding:7px 12px;border-radius:8px;font-weight:600}.arr{text-align:center;color:var(--m);line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--b);vertical-align:top}th{color:var(--m);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.tw{overflow-x:auto}.mod{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}.mod .card{padding:14px}.mod .card b{color:var(--p)}.mod .card p{margin:6px 0 0;color:var(--m);font-size:12px}
+.tl{display:flex;gap:8px;flex-wrap:wrap}.tl div{flex:1;min-width:150px;background:var(--bg);border-radius:10px;padding:10px;font-size:12px}.tl b{display:block;color:var(--p)}
+#au div{padding:6px 0;border-top:1px solid var(--b);font:12px ui-monospace,monospace}#au .e{color:var(--er)}#au .o{color:var(--ok)}#au .w{color:var(--wn)}
+iframe{width:100%;height:calc(100vh - 150px);min-height:600px;border:1px solid var(--b);border-radius:12px;background:var(--c)}
+.flash{animation:fl 1.9s ease}@keyframes fl{0%,100%{box-shadow:0 0 0 0 rgba(46,107,240,0)}30%,70%{box-shadow:0 0 0 4px rgba(46,107,240,.5)}}
+.tok{font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--b);padding:1px 6px;border-radius:6px;white-space:nowrap}
+.note{font-size:12px;color:var(--m);margin:10px 0 0;line-height:1.6}
+</style></head><body>
+<header class="top"><div class="brand">🔐 BotGuard<small>autoryzacja Bot ↔ Użytkownik</small></div>
+<nav><a href="#profil" id="n1">Profil użytkownika</a><a href="#admin" id="n2">Panel administratora</a><a href="#lab" id="n3">Laboratorium</a></nav><span class="role" id="role"></span><button class="g2" onclick="logout()" title="Unieważnij sesję i wróć do logowania">Wyloguj</button></header>
+<main id="v"></main>
+<script>
+const $=id=>document.getElementById(id);
+const SK='bg.session';
+let SES=null;try{SES=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
+if(!SES&&/[?&]demo=1/.test(location.search)){SES={u:'Dawid Kulig',e:'dawid@example.com',sid:'s-7f3a91',iat:Date.now(),at:Date.now()+600000,rt:'rtk_4c1e88a2',mfa:'TOTP'};sessionStorage.setItem(SK,JSON.stringify(SES))}
+if(!SES)location.replace('login.html');
+SES=SES||{u:'Gość',e:'dawid@example.com',sid:'s-7f3a91',iat:Date.now(),at:Date.now()+600000,rt:'rtk_4c1e88a2',mfa:'TOTP'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const saveSes=()=>sessionStorage.setItem(SK,JSON.stringify(SES));
+const left=()=>{const s=Math.max(0,Math.round((SES.at-Date.now())/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function logout(){sessionStorage.removeItem(SK);location.href='login.html'}
+const ST={killed:false,passkey:false,reuse:false,prevRt:null,scopes:{'read:market_data':1,'trade:execute_orders':1,'trade:cancel_orders':1},lim:{pos:25,dd:3,slip:0.5},
+ pairs:{'BTC/USDT':1,'ETH/USDT':1,'SOL/USDT':0},sess:[['Przeglądarka Chrome · Windows','teraz',1],['Aplikacja mobilna · Android','12 min temu',0],['Przeglądarka Edge · laptop','wczoraj',0]],au:[]};
+const hm=()=>new Date().toLocaleTimeString('pl-PL');
+function aud(m,k){ST.au.unshift([hm(),m,k||'o']);ST.au=ST.au.slice(0,14)}
+const SEED=[['Rotacja refresh tokena: sesja Chrome','o'],['Brama odrzuciła pakiet: nonce już użyty (replay)','e'],['Brama odrzuciła żądanie funds:withdraw (403)','e'],['Logowanie z TOTP: dawid','o']];
+SEED.forEach(x=>aud(x[0],x[1]));
+const sw=(on,fn,dis)=>`<label class="sw"><input type="checkbox" ${on?'checked':''} ${dis?'disabled':''} onchange="${fn}"><i></i></label>`;
+const bd=(t,c)=>`<span class="bd ${c||''}">${t}</span>`;
+function tg(s){ST.scopes[s]=ST.scopes[s]?0:1;aud(`Użytkownik ${ST.scopes[s]?'nadał':'cofnął'} botowi zakres ${s}`,'w');R()}
+function tp(p){ST.pairs[p]=ST.pairs[p]?0:1;aud(`Lista par: ${p} ${ST.pairs[p]?'dodana':'usunięta'}`,'w');R()}
+function lim(k,v,u){ST.lim[k]=+v;$('v_'+k).textContent=v+u}
+function limDone(k){aud(`Zmieniono limit ${k}: ${ST.lim[k]}`,'w')}
+function out(i){const s=ST.sess.splice(i,1)[0];aud(`Unieważniono sesję: ${s[0]} (sid na denylist)`,'w');R()}
+function outAll(){ST.sess=ST.sess.slice(0,1);aud('Wylogowano wszystkie pozostałe urządzenia','w');R()}
+function kill(){ST.killed=!ST.killed;aud(ST.killed?'KILL SWITCH: tokeny i klucze bota unieważnione, kanały zerwane, zlecenia anulowane na giełdzie, sesja użytkownika pozostaje aktywna':'Bot przywrócony: wydano nowe poświadczenia',ST.killed?'e':'o');R()}
+function sessCard(){const re=SES.reuse;
+ return `<div class="card" id="c-session"><h2>Sesja i tokeny (ta przeglądarka)</h2><p>JWT RS256 z TTL 10 min, refresh z rotacją i wykrywaniem ponownego użycia</p>
+ <div class="row"><div>Access Token<small>JWT RS256 · podpisany kluczem serwera · zakresy w tokenie</small></div>${bd('pozostało <span id="atTTL">'+left()+'</span>')}</div>
+ <div class="row"><div>Refresh Token<small>HttpOnly · Secure · jednorazowy, rotowany przy każdym odświeżeniu</small></div><span class="tok">${SES.rt}</span></div>
+ <div class="row"><div>Metoda logowania<small>${esc(SES.mfa||'TOTP')} · ${/pomini/.test(SES.mfa||'')?'drugi czynnik nieaktywny':'MFA potwierdzone'}</small></div>${/pomini/.test(SES.mfa||'')?bd('MFA nieaktywne','w'):bd('MFA aktywne')}</div>
+ <div class="row"><div>Identyfikator sesji (sid)<small>trafia na denylistę przy wylogowaniu lub kill switch</small></div><span class="tok">${SES.sid}</span></div>
+ ${re?'<p class="note" style="color:var(--er)">🚨 Sesja zablokowana: wykryto użycie unieważnionego refresh tokena (reuse) — cała rodzina tokenów unieważniona.</p>':''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="g2" onclick="rot()">Rotuj tokeny</button><button class="g2" onclick="reuse()">Atak: użyj starego RT</button>${re?'<button onclick="logout()">Zaloguj ponownie</button>':''}</div>
+ <p class="note">Po wygaśnięciu access tokena klient musi użyć refresh tokena — serwer wydaje nowy komplet i unieważnia poprzedni.</p></div>`}
+function rot(){SES.prevRt=SES.rt;SES.rt='rtk_'+Math.random().toString(16).slice(2,10);SES.at=Date.now()+600000;SES.reuse=false;ST.reuse=false;saveSes();aud('Rotacja: stary refresh token unieważniony, wydano nowy komplet tokenów','o');R()}
+function reuse(){if(!SES.prevRt){aud('Brak unieważnionego refresh tokena — najpierw wykonaj rotację','w');R();return}
+ SES.reuse=true;ST.reuse=true;saveSes();aud('🚨 Użyto unieważnionego refresh tokena = kradzież. Zablokowano rodzinę tokenów i wszystkie sesje','e');R()}
+function profil(){const act=Object.values(ST.scopes).filter(Boolean).length;
+ const ini=(SES.u||'BK').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+return `<section class="hero"><div class="av">${ini}</div><div><h1>${esc(SES.u)}</h1><p>${esc(SES.e)} · ${/pomini/.test(SES.mfa||'')?'drugi czynnik nieaktywny ('+esc(SES.mfa)+') — można go dodać w każdej chwili':'logowanie dwuskładnikowe ('+esc(SES.mfa||'TOTP')+') aktywne'}</p></div><div class="st ${ST.killed?'bad':''}">${ST.killed?'Bot wyłączony awaryjnie':'Bot aktywny'}</div></section>
+<div class="grid">
+${sessCard()}
+<div class="card" id="c-sec"><h2>Bezpieczeństwo konta</h2><p>Metody potwierdzania tożsamości</p>
+<div class="row"><div>Hasło<small>PBKDF2-SHA256, 150 000 iteracji, unikalna sól</small></div>${bd('Aktywne')}</div>
+<div class="row"><div>Aplikacja TOTP<small>6-cyfrowy kod co 30 s, okno ±30 s</small></div>${bd('Aktywne')}</div>
+<div class="row"><div>Kod jednorazowy e-mailem<small>ważny 10 min, jednorazowy; podgląd wiadomości: laboratorium panel 7</small></div>${bd('Aktywne')}</div>
+<div class="row"><div>Passkey / klucz sprzętowy (WebAuthn)<small>odporny na phishing</small></div>${sw(ST.passkey,'ST.passkey=!ST.passkey;aud(\'Zmiana metody Passkey\',\'w\');R()')}</div></div>
+<div class="card" id="c-sess"><h2>Aktywne sesje</h2><p>Access Token 10 min, Refresh Token z rotacją</p>
+${ST.sess.map((s,i)=>`<div class="row"><div>${s[0]}<small>${s[1]}</small></div>${s[2]?bd('Ta sesja'):`<button class="g2" onclick="out(${i})">Wyloguj</button>`}</div>`).join('')}
+${ST.sess.length>1?'<button class="g2" style="margin-top:8px" onclick="outAll()">Wyloguj ze wszystkich</button>':''}</div>
+<div class="card" id="c-scopes"><h2>Uprawnienia bota</h2><p>Zasada minimalnych przywilejów · aktywne: ${act}/3 · zakresy sprawdzane przy każdym żądaniu</p>
+${Object.keys(ST.scopes).map(s=>`<div class="row"><div><code>${s}</code></div>${sw(ST.scopes[s],`tg('${s}')`,ST.killed)}</div>`).join('')}
+<div class="row"><div><code>funds:withdraw</code><small>zablokowane na stałe, także na giełdzie</small></div>${sw(0,'',1)}</div></div>
+<div class="card" id="c-limits"><h2>Twarde limity ochronne</h2><p>Safety Rails egzekwowane przez serwer</p>
+${[['pos','Maks. pozycja',5,100,1,'% kapitału'],['dd','Dzienny limit straty',1,20,1,'%'],['slip','Tolerancja poślizgu',0.1,3,0.1,'%']].map(l=>`<div style="margin:10px 0"><div class="row" style="border:0;padding:0"><span>${l[1]}</span><b id="v_${l[0]}">${ST.lim[l[0]]}%</b></div><input type="range" min="${l[2]}" max="${l[3]}" step="${l[4]}" value="${ST.lim[l[0]]}" oninput="lim('${l[0]}',this.value,'%')" onchange="limDone('${l[0]}')"></div>`).join('')}</div>
+<div class="card" id="c-pairs"><h2>Dozwolone pary handlowe</h2><p>Zlecenia na innych parach są odrzucane</p><div class="chips">${Object.keys(ST.pairs).map(p=>`<button class="chip ${ST.pairs[p]?'on':''}" onclick="tp('${p}')">${p}</button>`).join('')}</div></div>
+<div class="card" id="c-kill"><h2>Wyłącznik awaryjny</h2><p>Unieważnia tokeny i klucze bota, zrywa połączenia i anuluje wszystkie otwarte zlecenia; sesja użytkownika pozostaje aktywna</p>
+<button class="kill" onclick="kill()">${ST.killed?'Przywróć bota':'🛑 ZATRZYMAJ BOTA TERAZ'}</button></div></div>`}
+const MOD=[['Model zaufania','Trzy strony: użytkownik, serwer zarządzający, bot. Dwie bariery wypłat: platforma i klucz giełdy.'],['Brama i mTLS','API Gateway, TLS 1.3, mTLS między mikroserwisami, rate limiting.'],['Logowanie i MFA','OIDC, hasło liczone jednokrotnie, TOTP, Passkeys (WebAuthn), kod jednorazowy e-mailem.'],['Cykl życia tokenów','JWT RS256 (10 min), refresh z rotacją, wykrywanie kradzieży, denylist.'],['RBAC i Scopes','read:market_data, trade:execute_orders, trade:cancel_orders; brak funds:withdraw.'],['Podpis HMAC','API_KEY, API_SECRET, HMAC-SHA256 z timestampem (5 s) i nonce.'],['Klucze giełdowe','Szyfrowanie kopertowe z kluczem w KMS/HSM, odszyfrowanie tylko w RAM.'],['Kanał real-time','Bilet jednorazowy, handshake, heartbeat, natychmiastowe zerwanie po cofnięciu dostępu.'],['Safety Rails i Kill Switch','Limit pozycji, dzienny drawdown, poślizg, lista par, wyłącznik awaryjny.'],['Dziennik audytu','Niemodyfikowalny zapis decyzji bramy, bez danych poufnych.']];
+const TH=[['Replay / powtórzenie żądania','Nonce jednorazowy + timestamp 5 s + podpis HMAC'],['Man-in-the-Middle','TLS 1.3, HMAC pod całą treścią, Certificate Pinning'],['Kradzież kluczy bota','Szyfrowanie kopertowe, klucze bez prawa wypłat, ograniczenie IP'],['Eskalacja uprawnień','Kontrola zakresów przy każdym zapytaniu, brak funds:withdraw'],['Kradzież refresh tokena','Rotacja RT i blokada całej rodziny tokenów'],['Przeciążenie usługi','Rate limiting na bramie (12 zapytań / 10 s)'],['Kradzież bazy danych','Argon2id + klucze w KMS/HSM (envelope encryption)']];
+function admin(){const on=Object.values(ST.scopes).filter(Boolean).length,pr=Object.keys(ST.pairs).filter(p=>ST.pairs[p]).join(', ')||'brak';
+return `<div class="kpi"><div class="card"><b>${ST.sess.length}</b><span>aktywne sesje użytkownika</span></div><div class="card"><b>${ST.killed?'OFF':'ON'}</b><span>status bota</span></div><div class="card"><b>${on}/3</b><span>nadane zakresy bota</span></div><div class="card"><b>${ST.au.filter(a=>a[2]=='e').length}</b><span>zdarzeń zablokowanych (w dzienniku)</span></div></div>
+<h3 id="c-zones">Architektura i strefy zaufania</h3>
+<div class="band"><b>Strefa publiczna</b><span class="node">👤 Użytkownik (www / mobile)</span><span class="node">🤖 Bot (ograniczone zaufanie)</span></div><div class="arr">▼ TLS 1.3 · Certificate Pinning</div>
+<div class="band"><b>Brama sieciowa</b><span class="node">API Gateway</span>${bd('rate limit')}${bd('denylist sid')}${bd('weryfikacja JWT i scopes')}</div><div class="arr">▼ mTLS (certyfikaty x.509)</div>
+<div class="band"><b>Strefa wewnętrzna</b><span class="node">Serwer zarządzający</span><span class="node">Moduł tożsamości OIDC</span><span class="node">Baza danych</span><span class="node">🔑 KMS / HSM</span></div><div class="arr">▼ klucz giełdowy tylko w RAM, bez prawa wypłat</div>
+<div class="band"><b>Zewnętrzne</b><span class="node">Giełda (Binance / Kraken)</span></div>
+<h3 id="c-gateway">Brama API, mTLS i limity</h3>
+<div class="grid">
+<div class="card"><h2>Kontrola na wejściu</h2><p>Każde żądanie przechodzi te same kontrole, zanim dotknie serwera zarządzającego.</p>
+<div class="row"><div>TLS 1.3 + HSTS<small>wymuszony kanał szyfrowany</small></div>${bd('Aktywne')}</div>
+<div class="row"><div>Certificate Pinning<small>przypięcie certyfikatu po stronie klienta</small></div>${bd('Aktywne')}</div>
+<div class="row"><div>mTLS x.509<small>uwierzytelnienie usługa–usługa</small></div>${bd('Prototyp','w')}</div>
+<div class="row"><div>Rate limit<small>12 zapytań / 10 s na klucz API, potem 429 z Retry-After</small></div>${bd('Aktywne')}</div>
+<div class="row"><div>Denylist sesji<small>sid i jti sprawdzane przy każdym żądaniu</small></div>${bd('Aktywne')}</div>
+<div class="row"><div>Whitelist endpointów<small>tylko zdefiniowane metody i ścieżki; inne żądania = 404</small></div>${bd('Aktywne')}</div></div>
+<div class="card" id="c-botcred"><h2>Poświadczenia bota</h2><p>Klucz identyfikuje bota, podpis dowodzi integralności żądania.</p>
+<div class="row"><div>API_KEY<small>publiczny identyfikator bota</small></div><span class="tok">bk_live_7f3c…a91d</span></div>
+<div class="row"><div>API_SECRET<small>w bazie tylko skrót; nigdy w logach</small></div><span class="tok">••••••••••••</span></div>
+<div class="row"><div>Podpis żądania<small>HMAC-SHA256 z method + path + body + timestamp + nonce</small></div>${bd('Wymagany')}</div>
+<div class="row"><div>Timestamp<small>okno 5 s — starsze żądania odrzucane</small></div>${bd('5 s')}</div>
+<div class="row"><div>Nonce<small>cache 5 min, powtórka = 401 replay</small></div>${bd('Jednorazowy')}</div>
+<div class="row"><div>Zakres klucza<small>bez funds:withdraw i bez zarządzania kluczami</small></div>${bd('Handel tylko','w')}</div></div>
+<div class="card" id="c-exkey"><h2>Klucz giełdowy</h2><p>Sekret nie istnieje w postaci jawnej poza pamięcią procesu.</p>
+<div class="row"><div>DEK<small>AES-256-GCM, losowy dla każdego klucza giełdowego</small></div>${bd('Zaszyfrowany')}</div>
+<div class="row"><div>KEK<small>klucz owijający w KMS/HSM, nigdy w aplikacji</small></div>${bd('KMS / HSM')}</div>
+<div class="row"><div>Odszyfrowanie<small>tylko w RAM procesu handlowego, na czas żądania</small></div>${bd('Tylko RAM')}</div>
+<div class="row"><div>Rotacja<small>nowy DEK bez zmiany klucza giełdowego</small></div>${bd('Możliwa')}</div>
+<div class="row"><div>Ślad w logach<small>maskowanie sekretów i nagłówków podpisu</small></div>${bd('Brak sekretów')}</div></div>
+<div class="card" id="c-mail"><h2>Kanał e-mail z kodem</h2><p>Kod jednorazowy dostarczany na potwierdzony adres użytkownika.</p>
+<div class="row"><div>Nadawca<small>no-reply@botguard.app · SPF, DKIM, DMARC</small></div><span class="tok">BotGuard Security</span></div>
+<div class="row"><div>Odbiorca<small>adres z rejestracji</small></div>${SES.emailVerified?bd('Potwierdzony'):bd('Niepotwierdzony','w')} <span class="tok">${esc(SES.e)}</span></div>
+<div class="row"><div>Kod<small>6 cyfr, ważny 10 min, jednorazowy</small></div>${bd('Tylko e-mail')}</div>
+<div class="row"><div>Treść<small>bez danych wrażliwych, kod nie trafia do logów</small></div>${bd('Szablon')}</div>
+<div class="row"><div>Podgląd wiadomości<small>Laboratorium → panel 7</small></div>${bd('Panel 7')}</div></div>
+</div>
+<h3 id="c-modules">Moduły systemu</h3><div class="mod">${MOD.map(m=>`<div class="card"><b>${m[0]}</b><p>${m[1]}</p></div>`).join('')}</div>
+<h3 id="c-threats">Zagrożenia i mechanizmy obrony</h3><div class="card tw"><table><tr><th>Zagrożenie</th><th>Mechanizm obrony</th><th>Status</th></tr>${TH.map(t=>`<tr><td>${t[0]}</td><td>${t[1]}</td><td>${bd('Chronione')}</td></tr>`).join('')}</table></div>
+<h3 id="c-config">Aktualna konfiguracja egzekwowana przez serwer</h3><div class="card tw"><table><tr><th>Parametr</th><th>Wartość</th></tr><tr><td>Zakresy bota</td><td>${Object.keys(ST.scopes).filter(s=>ST.scopes[s]).join(', ')||'brak'}</td></tr><tr><td>Maks. pozycja</td><td>${ST.lim.pos}% kapitału</td></tr><tr><td>Dzienny limit straty</td><td>${ST.lim.dd}%</td></tr><tr><td>Poślizg</td><td>${ST.lim.slip}%</td></tr><tr><td>Dozwolone pary</td><td>${pr}</td></tr><tr><td>Czas życia Access Tokena</td><td>10 min (okno timestamp: 5 s)</td></tr></table></div>
+<h3 id="c-lifecycle">Cykl życia sesji</h3><div class="tl"><div><b>1. Logowanie</b>hasło Argon2id + TOTP / Passkey</div><div><b>2. Access Token</b>JWT RS256, 5 do 15 min</div><div><b>3. Refresh</b>HttpOnly, rotacja przy każdym użyciu</div><div><b>4. Reuse = alarm</b>blokada całej rodziny tokenów</div><div><b>5. Denylist</b>kill switch i cofnięcie dostępu</div></div>
+<h3 id="c-audit">Dziennik audytu (na żywo, wspólny z widokiem użytkownika)</h3><div class="card" id="au">${ST.au.map(a=>`<div class="${a[2]}">${a[0]}  ${a[1]}</div>`).join('')}</div>`}
+function lab(){return `<iframe src="Prototyp_autoryzacja.html" title="Laboratorium"></iframe>`}
+const TABS=['profil','admin','lab'];
+function R(){const h=(location.hash||'#profil').slice(1),v=TABS.includes(h)?h:'profil';
+ $('v').innerHTML=({profil,admin,lab})[v]();
+ ['n1','n2','n3'].forEach((n,i)=>$(n).className=TABS[i]===v?'on':'');
+ $('role').textContent=v==='admin'?'Rola: administrator systemu':'Zalogowano: '+SES.u}
+addEventListener('hashchange',R);R();
+setInterval(()=>{const el=$('atTTL');if(el)el.textContent=left()},1000);
+</script></body></html>

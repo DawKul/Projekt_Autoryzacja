@@ -1,0 +1,367 @@
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BotGuard – logowanie i rejestracja</title>
+<style>
+:root{--bg:#eef1f6;--c:#fff;--t:#17202e;--m:#64718a;--b:#dde3ec;--p:#1f3a68;--ac:#2e6bf0;--ok:#118a4a;--okb:#e2f5ea;--er:#c0392b;--erb:#fdeceb;--wn:#a86a00;--wnb:#fff3dc}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1218;--c:#171d27;--t:#e7ebf2;--m:#93a0b6;--b:#2a3342;--p:#8fb0ee;--ac:#6c9bff;--ok:#4cc27f;--okb:#12301f;--er:#ff7b72;--erb:#38171a;--wn:#e3b341;--wnb:#33280d}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:14px/1.5 system-ui,'Segoe UI',sans-serif;background:var(--bg);color:var(--t)}
+.wrap{display:grid;grid-template-columns:minmax(320px,1fr) minmax(360px,540px);min-height:100vh}
+.side{background:linear-gradient(150deg,#1f3a68,#2e6bf0);color:#fff;padding:46px 42px;display:flex;flex-direction:column;gap:16px}
+.side .brand{font-weight:800;font-size:20px;letter-spacing:.2px}
+.side h1{margin:6px 0 0;font-size:30px;line-height:1.18}
+.side .lead{margin:0;opacity:.9;font-size:13.5px;max-width:34ch}
+.side ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.side li{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;opacity:.95}
+.side li .ic{width:30px;height:30px;flex:none;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:15px}
+.side li b{display:block;font-size:13px;font-weight:700}
+.side li span{opacity:.85}
+.side .foot{margin-top:auto;font-size:11px;opacity:.75;line-height:1.6}
+main.auth{display:flex;flex-direction:column;justify-content:center;padding:34px 32px;min-width:0}
+.card{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:22px;box-shadow:0 12px 34px rgba(23,32,46,.07)}
+.tabs{display:flex;gap:5px;background:var(--bg);padding:4px;border-radius:11px;margin-bottom:18px}
+.tabs button{flex:1;background:transparent;color:var(--m);border:0;padding:9px 6px;border-radius:8px;font-weight:700;cursor:pointer;font-size:13px}
+.tabs button.on{background:var(--c);color:var(--p);box-shadow:0 1px 4px rgba(23,32,46,.12)}
+h2.h{font-size:18px;margin:0 0 3px;color:var(--p)}
+p.sub{margin:0;color:var(--m);font-size:12px}
+label.f{display:block;margin:13px 0 0;font-size:12px;color:var(--m);font-weight:700}
+.inp{display:flex;align-items:center;gap:6px;border:1px solid var(--b);background:var(--c);border-radius:10px;padding:0 10px;margin-top:5px}
+.inp input{flex:1;min-width:0;border:0;background:transparent;color:var(--t);font:14px system-ui;padding:11px 0;outline:none}
+.inp button{border:0;background:transparent;cursor:pointer;font-size:15px;color:var(--m);padding:4px;border-radius:6px}
+.otp{display:flex;gap:6px;margin-top:5px}
+.otp input{width:100%;min-width:0;text-align:center;font:700 18px ui-monospace,monospace;padding:11px 0;border:1px solid var(--b);border-radius:10px;background:var(--c);color:var(--t);outline:none}
+.otp input:focus{border-color:var(--ac)}
+.btn{width:100%;border:0;border-radius:10px;padding:12px;font-weight:800;cursor:pointer;background:var(--ac);color:#fff;margin-top:16px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.g{background:transparent;color:var(--ac);border:1px solid var(--b);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row>.btn{width:auto;flex:1;margin-top:0;white-space:nowrap}
+.msg{border-radius:10px;padding:9px 12px;font-size:12.5px;margin:12px 0 0;display:none}
+.msg.e{display:block;background:var(--erb);color:var(--er)}
+.msg.o{display:block;background:var(--okb);color:var(--ok)}
+.msg.w{display:block;background:var(--wnb);color:var(--wn)}
+.hint{margin-top:14px;border:1px dashed var(--b);border-radius:10px;padding:11px 13px;font-size:12px;color:var(--m);background:var(--bg);line-height:1.7}
+.hint b{color:var(--p)}
+.steps{display:flex;gap:5px;margin:2px 0 14px}
+.steps i{flex:1;height:5px;border-radius:99px;background:var(--b)}
+.steps i.on{background:var(--ac)}
+.steps i.done{background:var(--ok)}
+.strength{height:6px;border-radius:99px;background:var(--b);margin-top:8px;overflow:hidden}
+.strength i{display:block;height:100%;width:0;background:var(--er);transition:width .25s,background .25s}
+.codes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:10px}
+.codes code{background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:7px 6px;font:12px ui-monospace,monospace;text-align:center;letter-spacing:.6px}
+.qr{display:grid;gap:2px;background:#fff;padding:9px;border-radius:10px;width:max-content;border:1px solid var(--b);margin-top:8px}
+.qr i{display:block;width:7px;height:7px;background:#fff}
+.qr i.b{background:#17202e}
+.link{background:none;border:0;color:var(--ac);font-weight:700;cursor:pointer;padding:0;font-size:12.5px;font-family:inherit}
+.muted{color:var(--m);font-size:12px;margin:8px 0 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;background:var(--okb);color:var(--ok)}
+.badge.w{background:var(--wnb);color:var(--wn)}
+.badge.e{background:var(--erb);color:var(--er)}
+.center{text-align:center}
+.big{font:700 24px ui-monospace,monospace;letter-spacing:2px;color:var(--p);margin:8px 0 0}
+.mbox{border:1px solid var(--b);border-radius:12px;overflow:hidden;margin:14px 0 0;background:var(--c)}
+.mbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:var(--bg);border-bottom:1px solid var(--b);font-size:12px;font-weight:700;color:var(--p)}
+.mbar .tok{font:11.5px ui-monospace,monospace;color:var(--m);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlist{border-bottom:1px solid var(--b)}
+.mrow{display:flex;gap:9px;padding:9px 12px;border-top:1px solid var(--b);cursor:pointer;align-items:flex-start}
+.mrow:first-child{border-top:0}
+.mrow:hover{background:var(--bg)}
+.mrow.on{background:var(--bg);box-shadow:inset 3px 0 0 var(--ac)}
+.mrow .dot{width:8px;height:8px;border-radius:50%;background:var(--ac);margin-top:6px;flex:none}
+.mrow.read .dot{background:transparent}
+.mrow b{font-size:12.5px;display:block;font-weight:600}
+.mrow.unread b{font-weight:800}
+.mrow div{min-width:0}
+.mrow span{display:block;font-size:11.5px;color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow time{margin-left:auto;font-size:11px;color:var(--m);white-space:nowrap}
+.mview{padding:12px}
+.mhead{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--b);padding-bottom:10px;margin-bottom:10px}
+.mhead .av2{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#1f3a68,#2e6bf0);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.mhead b{font-size:13px;display:block}
+.mhead span{display:block;font-size:11.5px;color:var(--m)}
+.mbody{font-size:13px;line-height:1.65}
+.mbody p{margin:0 0 8px}
+.mcode{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px dashed var(--b);border-radius:10px;padding:10px 12px;margin:10px 0}
+.mcode b{font:700 26px ui-monospace,monospace;letter-spacing:4px;color:var(--p)}
+.mcode button{margin-left:auto;background:transparent;border:1px solid var(--b);color:var(--ac);font:700 11.5px system-ui;padding:6px 10px;border-radius:8px;cursor:pointer}
+.mfoot{font-size:11px;color:var(--m);border-top:1px solid var(--b);margin-top:10px;padding-top:8px;line-height:1.6}
+@media(max-width:880px){.wrap{grid-template-columns:1fr}.side{padding:26px 22px}.side h1{font-size:23px}main.auth{padding:20px 14px}}
+</style></head><body>
+<div class="wrap">
+<aside class="side">
+ <div class="brand">🔐 BotGuard</div>
+ <h1>Autoryzacja<br>Bot ↔ Użytkownik</h1>
+ <p class="lead">Bezpieczne delegowanie handlu botowi, który nigdy nie może wypłacić środków.</p>
+ <ul>
+  <li><span class="ic">🛡️</span><div><b>MFA: TOTP + Passkeys</b><span>kod 30 s, klucz odporny na phishing</span></div></li>
+  <li><span class="ic">🎟️</span><div><b>Tokeny 10 min z rotacją</b><span>wykrywanie kradzieży refresh tokena</span></div></li>
+  <li><span class="ic">🤖</span><div><b>Bot bez prawa wypłat</b><span>3 zakresy handlowe, brak funds:withdraw</span></div></li>
+  <li><span class="ic">🛑</span><div><b>Kill switch</b><span>unieważnia klucze i zlecenia w sekundę</span></div></li>
+ </ul>
+ <div class="foot">Krótkotrwałe tokeny · pełna kontrola nad dostępem bota · dane pozostają w tej przeglądarce.</div>
+</aside>
+<main class="auth">
+ <div class="tabs" id="tabs"><button class="on" onclick="tab('login')">Logowanie</button><button onclick="tab('reg')">Rejestracja</button><button onclick="tab('pk')">Passkey</button></div>
+ <div class="card" id="view"></div>
+ </main>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),S=crypto.subtle,E=new TextEncoder();
+const K_USERS='bg.users',K_SESSION='bg.session',K_PK='bg.pk';
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=h=>new Uint8Array((String(h).match(/../g)||[]).map(x=>parseInt(x,16)));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function pbk(pw,salt){const k=await S.importKey('raw',E.encode(pw),'PBKDF2',false,['deriveBits']);return hex(await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:150000},k,256))}
+async function hmac(key,msg,h='SHA-256'){const k=await S.importKey('raw',key,{name:'HMAC',hash:h},false,['sign']);return new Uint8Array(await S.sign('HMAC',k,typeof msg=='string'?E.encode(msg):msg))}
+async function totp(sec,t=Date.now()){let c=Math.floor(t/30000),b=new Uint8Array(8);for(let i=7;i>=0;i--){b[i]=c&255;c=Math.floor(c/256)}
+ const h=await hmac(sec,b,'SHA-1'),o=h[19]&15,n=(((h[o]&127)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3])%1e6;return String(n).padStart(6,'0')}
+async function sha(t){return hex(await S.digest('SHA-256',E.encode(t)))}
+const users=()=>{try{return JSON.parse(localStorage.getItem(K_USERS)||'{}')}catch(e){return{}}};
+const saveUsers=u=>localStorage.setItem(K_USERS,JSON.stringify(u));
+let DB=users(),DEMO=null,CUR='login',REG=null,LOCK={};
+
+async function boot(){
+ if(!DB['dawid@example.com']){const salt=hex(rnd(16));
+  DB['dawid@example.com']={name:'Dawid Kulig',email:'dawid@example.com',salt,pw:await pbk('Test#2026pass',unhex(salt)),totp:hex(rnd(20)),passkey:null,rec:[]};saveUsers(DB)}
+ DEMO=DB['dawid@example.com'];tab('login');
+}
+function tab(n){CUR=n;
+ ['login','reg','pk'].forEach((x,i)=>{const b=document.querySelectorAll('#tabs button')[i];if(b)b.classList.toggle('on',x===n)});
+ if(n==='login'){REG=null;$('view').innerHTML=vLogin()}
+ else if(n==='reg'){if(!REG)REG={step:1};renderReg()}
+ else renderPk();
+}
+function vLogin(){return `<h2 class="h">Zaloguj się</h2><p class="sub">Krok 1: hasło · Krok 2: kod TOTP z aplikacji uwierzytelniającej</p>
+<label class="f">Adres e-mail</label><div class="inp"><input id="em" type="email" placeholder="twoj@email.pl" autocomplete="username"></div>
+<label class="f">Hasło</label><div class="inp"><input id="pw" type="password" placeholder="Hasło do konta" autocomplete="current-password"><button type="button" onclick="eye('pw')" title="Pokaż / ukryj">👁</button></div>
+<label class="f">Kod 2FA (TOTP, 6 cyfr, 30 s)</label>
+<div class="otp" id="otp">${[0,1,2,3,4,5].map(i=>`<input maxlength="1" inputmode="numeric" data-i="${i}" oninput="otpIn(this)" onkeydown="otpKey(event)" onpaste="otpPaste(event)">`).join('')}</div>
+<div class="msg" id="msg"></div>
+<label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rem"> Zapamiętaj to urządzenie</label>
+<button class="btn" id="go" onclick="doLogin()">Zaloguj się</button>
+<div class="row"><button class="btn g" onclick="oidc()">Dostawca tożsamości (OIDC)</button><button class="btn g" onclick="tab('pk')">Passkey</button></div>
+<p class="muted">Nie masz konta? <button class="link" onclick="tab('reg')">Zarejestruj się</button> · <button class="link" onclick="forgot()">Nie pamiętam hasła</button></p>`}
+function eye(id){const el=$(id);if(el)el.type=el.type==='password'?'text':'password'}
+function otpIn(el){el.value=el.value.replace(/\D/g,'').slice(0,1);
+ if(el.value&&+el.dataset.i<5)el.parentElement.children[+el.dataset.i+1].focus()}
+function otpKey(e){if(e.key==='Backspace'&&!e.target.value&&+e.target.dataset.i>0){e.preventDefault();e.target.parentElement.children[+e.target.dataset.i-1].focus()}}
+function otpPaste(e){const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'').slice(0,6);
+ if(!t)return;e.preventDefault();const box=e.target.parentElement;[...box.children].forEach((el,i)=>el.value=t[i]||'');
+ const n=Math.min(t.length,6)-1;if(box.children[n])box.children[n].focus()}
+const otpVal=()=>{const b=$('otp');return b?[...b.children].map(i=>i.value).join(''):''};
+function show(t,k){const m=$('msg');if(!m)return;m.className='msg '+(k||'e');m.innerHTML=t}
+function bump(email){const l=LOCK[email]||{n:0,until:0};l.n++;if(l.n>=3){l.until=Date.now()+30000;l.n=0}LOCK[email]=l}
+async function doLogin(){
+ const email=$('em').value.trim().toLowerCase(),pw=$('pw').value,code=otpVal(),u=DB[email];
+ const lk=LOCK[email];if(lk&&lk.until>Date.now())return show('Zbyt wiele prób logowania. Spróbuj za '+Math.ceil((lk.until-Date.now())/1000)+' s.');
+ if(!u)return show('Nie znaleziono konta z tym adresem e-mail. Kliknij „Zarejestruj się”.');
+ const btn=$('go');btn.disabled=true;btn.textContent='Weryfikacja…';
+ try{
+  if(!pw||await pbk(pw,unhex(u.salt))!==u.pw){bump(email);return show('Błędne hasło: skrót się nie zgadza.')}
+  if(u.totpVerified===false){LOCK[email]=null;show('2FA nieaktywne (pominięte przy rejestracji) — wchodzę bez kodu.','w');
+   return setTimeout(function(){startSession(u,{mfa:'brak (2FA pominięte)',emailVerified:!!u.emailVerified})},500)}
+  if(code.length!==6)return show('Podaj 6-cyfrowy kod TOTP z aplikacji uwierzytelniającej.');
+  if(code!==await totp(unhex(u.totp))&&code!==await totp(unhex(u.totp),Date.now()-30000)){bump(email);return show('Błędny kod 2FA (TOTP). Kod zmienia się co 30 s.')}
+  LOCK[email]=null;show('Tożsamość potwierdzona. Wydano Access Token (10 min) i Refresh Token z rotacją…','o');
+  setTimeout(function(){startSession(u,{mfa:'TOTP'})},500);
+ }catch(e){show('Błąd weryfikacji: '+esc(e&&e.message||e))}
+ finally{btn.disabled=false;btn.textContent='Zaloguj się'}
+}
+function forgot(){show('Reset hasła: potwierdź tożsamość kodem TOTP lub kodem zapasowym, a następnie ustaw nowe hasło.','w')}
+function startSession(u,o){o=o||{};
+ const s={u:u.name,e:u.email,sid:hex(rnd(8)),iat:Date.now(),at:Date.now()+10*60*1000,rt:'rtk_'+hex(rnd(6)),mfa:o.mfa||'TOTP',emailVerified:!!o.emailVerified,passkey:!!o.passkey,oidc:!!o.oidc};
+ sessionStorage.setItem(K_SESSION,JSON.stringify(s));location.href='index.html'}
+/* ---------- REJESTRACJA (6 kroków) ---------- */
+function stepsHtml(n){return '<div class="steps">'+[1,2,3,4,5,6].map(i=>(i<n?'<i class="done"></i>':i===n?'<i class="on"></i>':'<i></i>')).join('')+'</div>'}
+function renderReg(){const s=REG.step||1,m={1:vReg1,2:vReg2,3:vRegMail,4:vReg3,5:vReg4,6:vReg5};
+ $('view').innerHTML=m[s]();
+ if(s===2)strength();
+ if(s===3)mailTick();
+ if(s===4)drawQR()}
+function vReg1(){return `<h2 class="h">Utwórz konto</h2><p class="sub">Krok 1 z 6 · dane podstawowe</p>${stepsHtml(1)}
+<label class="f">Imię i nazwisko</label><div class="inp"><input id="n1" value="${esc(REG.name||'')}" placeholder="np. Anna Nowak" autocomplete="name"></div>
+<label class="f">Adres e-mail</label><div class="inp"><input id="n2" type="email" value="${esc(REG.email||'')}" placeholder="anna@example.com" autocomplete="email"></div>
+<label class="f" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="n3" ${REG.terms?'checked':''}> Akceptuję regulamin i politykę bezpieczeństwa (wymagane)</label>
+<div class="msg" id="msg"></div><button class="btn" onclick="reg1()">Dalej: hasło</button>
+<p class="muted">Masz już konto? <button class="link" onclick="tab('login')">Zaloguj się</button></p>`}
+function reg1(){const n=($('n1').value||'').trim(),e=($('n2').value||'').trim().toLowerCase(),t=$('n3').checked;
+ REG.name=n;REG.email=e;REG.terms=t;
+ if(n.length<3)return show('Podaj imię i nazwisko (min. 3 znaki).');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e))return show('Nieprawidłowy adres e-mail.');
+ if(DB[e])return show('Konto z tym adresem już istnieje — przejdź do logowania.');
+ if(!t)return show('Akceptacja regulaminu jest obowiązkowa.');
+ REG.step=2;renderReg()}
+function vReg2(){return `<h2 class="h">Hasło do konta</h2><p class="sub">Krok 2 z 6 · hasło liczone PBKDF2-SHA256 (150 000 iteracji, unikalna sól)</p>${stepsHtml(2)}
+<label class="f">Hasło</label><div class="inp"><input id="rp" type="password" oninput="strength()" autocomplete="new-password"><button type="button" onclick="eye('rp')" title="Pokaż / ukryj">👁</button></div>
+<div class="strength"><i id="sbar"></i></div><p class="muted" id="stxt">min. 12 znaków, wielka i mała litera, cyfra, znak specjalny</p>
+<label class="f">Powtórz hasło</label><div class="inp"><input id="rp2" type="password" autocomplete="new-password"></div>
+<div class="msg" id="msg"></div>
+<div class="row"><button class="btn g" onclick="REG.step=1;renderReg()">Wstecz</button><button class="btn" id="go2" onclick="reg2()">Utwórz konto</button></div>`}
+function strength(){const p=$('rp').value,bar=$('sbar'),txt=$('stxt');if(!bar)return;
+ let sc=0;if(p.length>=12)sc++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))sc++;if(/\d/.test(p))sc++;if(/[^A-Za-z0-9]/.test(p))sc++;
+ bar.style.width=(sc*25)+'%';bar.style.background=sc<2?'var(--er)':sc<4?'var(--wn)':'var(--ok)';
+ txt.textContent=['zbyt słabe','słabe – dodaj długość i różnorodność','dobre','bardzo dobre','bardzo dobre'][sc]+' · '+p.length+' znaków'}
+async function reg2(){const p=$('rp').value,p2=$('rp2').value;
+ if(p.length<12)return show('Hasło musi mieć min. 12 znaków.');
+ if(!/[A-Z]/.test(p)||!/[a-z]/.test(p)||!/\d/.test(p)||!/[^A-Za-z0-9]/.test(p))return show('Hasło musi zawierać wielką i małą literę, cyfrę oraz znak specjalny.');
+ if(p!==p2)return show('Hasła nie są identyczne.');
+ const btn=$('go2');btn.disabled=true;btn.textContent='Liczenie PBKDF2…';
+ try{REG.salt=hex(rnd(16));REG.pw=p;REG.hash=await pbk(p,unhex(REG.salt));REG.totp=hex(rnd(20));mailStart();REG.step=3;renderReg()}
+ catch(e){show('Błąd kryptografii: '+esc(e&&e.message||e));btn.disabled=false;btn.textContent='Utwórz konto'}
+}
+/* ---------- KROK 3: potwierdzenie adresu e-mail ---------- */
+const newCode=()=>{let s='';while(s.length<6){const b=rnd(1)[0];if(b<250)s+=b%10}return s};
+const fmtCode=c=>c.slice(0,3)+' '+c.slice(3);
+const fmtT=ts=>new Date(ts).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+const fmtD=ts=>new Date(ts).toLocaleDateString('pl-PL',{day:'2-digit',month:'short'});
+function mailStart(){REG.code=newCode();REG.sent=Date.now();REG.exp=REG.sent+600000;REG.tries=0;REG.used=false;
+ REG.open=0;REG.read=[true,true];REG.mid=hex(rnd(8))+'@botguard.app'}
+function mailBox(){
+ const row=(i,from,subj,ts)=>`<div class="mrow${REG.open===i?' on':''}${REG.read[i]?' read':' unread'}" onclick="mailOpen(${i})"><span class="dot"></span><div><b>${from}</b><span>${subj}</span></div><time>${fmtT(ts)}</time></div>`;
+ const head=(from,subj,ts)=>`<div class="mhead"><div class="av2">BG</div><div><b>${from}</b><span>${subj}</span><span>${fmtD(ts)}, ${fmtT(ts)} · do: ${esc(REG.email)}</span></div></div>`;
+ const foot=id=>`<div class="mfoot">Message-ID: &lt;${esc(id)}&gt; · wysłano przez SMTP</div>`;
+ const code=fmtCode(REG.code),t0=REG.sent,t1=REG.sent-172800000;
+ const body=REG.open===0
+  ?head('BotGuard Security &lt;no-reply@botguard.app&gt;','Kod weryfikacyjny BotGuard',t0)+
+   `<div class="mbody"><p>Dzień dobry,</p><p>potwierdź swój adres e-mail, przepisując kod do aplikacji:</p>
+<div class="mcode"><b>${code}</b><button onclick="copyCode()">Kopiuj kod</button></div>
+<p>Kod wygasa o ${fmtT(REG.exp)} — po 10 minutach traci ważność. Działa jednorazowo, a każda nowa wiadomość unieważnia poprzedni kod.</p>
+<p style="font-size:11.5px;color:var(--m)">BotGuard nigdy nie prosi o ten kod telefonicznie, w wiadomości zwrotnej ani na czacie. Nie przekazuj go nikomu.</p>${foot(REG.mid)}</div>`
+  :head('BotGuard','Witaj w BotGuard — zanim zaczniesz handel',t1)+
+   `<div class="mbody"><p>Dzień dobry,</p><p>konto <b>${esc(REG.email)}</b> jest o krok od gotowości: po potwierdzeniu adresu skonfigurujesz aplikację TOTP, a następnie otrzymasz kody zapasowe.</p>
+<p>Bot, którego podłączysz, otrzyma wyłącznie zakresy handlowe — bez prawa wypłaty środków.</p>${foot('b7f1d2c4-88a3@botguard.app')}</div>`;
+ return `<div class="mbar"><b>📥 Skrzynka odbiorcza</b><span class="tok">${esc(REG.email)}</span></div>
+<div class="mlist">${row(0,'BotGuard Security','Kod weryfikacyjny BotGuard: '+code,t0)}${row(1,'BotGuard','Witaj w BotGuard — zanim zaczniesz handel',t1)}</div>
+<div class="mview">${body}</div>`}
+function mailOpen(i){REG.open=i;REG.read[i]=true;const b=$('mbox');if(b)b.innerHTML=mailBox();mailTick()}
+function copyCode(){const t=REG.code,done=()=>show('Kod '+fmtCode(t)+' skopiowany do schowka.','o');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>show('Schowek zablokowany — przepisz kod ręcznie.','w'));
+ else show('Schowek niedostępny — przepisz kod ręcznie.','w')}
+function vRegMail(){return `<h2 class="h">Potwierdź adres e-mail</h2><p class="sub">Krok 3 z 6 · wiadomość z kodem wysłaliśmy na ${esc(REG.email)}</p>${stepsHtml(3)}
+<div class="mbox" id="mbox">${mailBox()}</div>
+<label class="f">Kod z wiadomości</label>
+<div class="otp" id="otp">${[0,1,2,3,4,5].map(i=>`<input maxlength="1" inputmode="numeric" data-i="${i}" oninput="otpIn(this)" onkeydown="otpKey(event)" onpaste="otpPaste(event)">`).join('')}</div>
+<p class="muted" id="mleft"></p>
+<div class="msg" id="msg"></div>
+<div class="row"><button class="btn g" onclick="REG.step=2;renderReg()">Wstecz</button><button class="btn g" onclick="mailResend()">Wyślij ponownie</button><button class="btn" id="go3" onclick="mailVerify()">Potwierdź kod</button></div>`}
+function mailResend(){mailStart();renderReg();show('Nowa wiadomość na '+esc(REG.email)+' — poprzedni kod unieważniony.','o')}
+function mailVerify(){
+ if(REG.used&&REG.tries>=3)return show('Kod unieważniony po trzech błędnych próbach. Wyślij nową wiadomość.');
+ if(REG.used)return show('Ten kod został już wykorzystany. Wyślij nową wiadomość.');
+ if(Date.now()>REG.exp)return show('Kod wygasł po 10 minutach. Wyślij nową wiadomość.');
+ const c=otpVal();
+ if(c.length!==6)return show('Przepisz 6-cyfrowy kod z wiadomości.');
+ if(c!==REG.code){REG.tries++;
+  if(REG.tries>=3){REG.used=true;renderReg();return show('Trzy błędne próby — kod unieważniony. Wyślij nową wiadomość.')}
+  return show('Kod nie zgadza się z wiadomością. Pozostałe próby: '+(3-REG.tries)+'.')}
+ REG.used=true;REG.verified=REG.email;REG.step=4;renderReg();
+ show('Adres '+esc(REG.email)+' potwierdzony. Skonfiguruj aplikację TOTP.','o')}
+function mailTick(){if(CUR!=='reg'||!REG||REG.step!==3)return;const el=$('mleft'),g=$('go3');if(!el||!REG.exp)return;
+ const left=Math.round((REG.exp-Date.now())/1000);
+ if(left<=0){el.innerHTML='<span style="color:var(--er)">Kod wygasł — wyślij nową wiadomość.</span>';if(g)g.disabled=true;return}
+ el.textContent='Kod ważny jeszcze '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+ if(g)g.disabled=!!REG.used}
+setInterval(mailTick,500);
+function vReg3(){return `<h2 class="h">Aplikacja 2FA (TOTP)</h2><p class="sub">Krok 4 z 6 · dodaj klucz do aplikacji (Google Authenticator, Authy, 1Password)</p>${stepsHtml(3)}
+<div class="row" style="align-items:flex-start;gap:16px">
+ <div class="qr" id="qr"></div>
+ <div style="flex:1;min-width:150px">
+  <p class="muted" style="margin-top:0">Klucz ręczny (hex):</p>
+  <div class="inp"><input id="sec" readonly value="${REG.totp.replace(/(.{4})/g,'$1 ').trim()}"></div>
+ </div>
+</div>
+<label class="f">Kod z aplikacji</label>
+<div class="otp" id="otp">${[0,1,2,3,4,5].map(i=>`<input maxlength="1" inputmode="numeric" data-i="${i}" oninput="otpIn(this)" onkeydown="otpKey(event)" onpaste="otpPaste(event)">`).join('')}</div>
+<div class="msg" id="msg"></div>
+<button class="btn" onclick="reg3()">Weryfikuj i utwórz konto</button>
+<div class="row"><button class="btn g" onclick="skipTotp()">Pomiń skanowanie — dodam aplikację później</button></div>
+<p class="muted">Po pominięciu konto zostanie aktywowane, ale 2FA pozostanie nieaktywne, dopóki nie dodasz aplikacji uwierzytelniającej.</p>`}
+async function drawQR(){const q=$('qr');if(!q||!REG.totp)return;
+ const h=unhex(await sha(REG.totp));let st=0;for(const b of h)st=(st*31+b)>>>0;
+ const nx=()=>{st^=st<<13;st>>>=0;st^=st>>17;st^=st<<5;st>>>=0;return st/4294967296};
+ const n=21,g=Array.from({length:n},()=>Array.from({length:n},()=>nx()>.52?1:0));
+ const finder=(r,c)=>{for(let i=0;i<7;i++)for(let j=0;j<7;j++){const on=(i===0||i===6||j===0||j===6||(i>=2&&i<=4&&j>=2&&j<=4))?1:0;if(r+i<n&&c+j<n)g[r+i][c+j]=on}};
+ finder(0,0);finder(0,n-7);finder(n-7,0);
+ q.style.gridTemplateColumns='repeat(21,7px)';
+ q.innerHTML=g.map(r=>r.map(v=>v?'<i class="b"></i>':'<i></i>').join('')).join('')}
+async function reg3(){const code=otpVal();
+ if(code.length!==6)return show('Podaj 6-cyfrowy kod z aplikacji.');
+ let ok=code===await totp(unhex(REG.totp));
+ if(!ok)ok=code===await totp(unhex(REG.totp),Date.now()-30000);
+ if(!ok)return show('Kod niepoprawny. Sprawdź zegar urządzenia i spróbuj ponownie.');
+ REG.pending2fa=false;await commitAccount()}
+async function commitAccount(){
+ REG.codes=Array.from({length:10},()=>hex(rnd(2)).toUpperCase()+hex(rnd(2)).toUpperCase()+'-'+hex(rnd(2)).toUpperCase()+hex(rnd(2)).toUpperCase());
+ REG.rec=await Promise.all(REG.codes.map(c=>sha('bg:'+c)));
+ DB[REG.email]={name:REG.name,email:REG.email,salt:REG.salt,pw:REG.hash,totp:REG.totp,
+  totpVerified:!REG.pending2fa,passkey:null,rec:REG.rec,emailVerified:!!REG.verified,created:Date.now()};
+ saveUsers(DB);REG.step=5;renderReg()}
+async function skipTotp(){REG.pending2fa=true;await commitAccount();
+ show('Krok pominięty: konto aktywne, 2FA pozostaje nieaktywne do czasu dodania aplikacji.','w')}
+function vReg4(){return `<h2 class="h">Kody zapasowe</h2><p class="sub">Krok 5 z 6 · każdy kod działa jednorazowo — wydrukuj lub zapisz w menedżerze haseł</p>${stepsHtml(4)}
+<div class="badge">🔑 10 kodów zapasowych</div>
+<div class="codes">${REG.codes.map(c=>'<code>'+c+'</code>').join('')}</div>
+<p class="muted">W bazie przechowywane są wyłącznie skróty SHA-256 kodów (${REG.rec.length} wpisów) — nie da się ich odzyskać.</p>
+<div class="row"><button class="btn g" onclick="copyCodes()">Kopiuj kody</button><button class="btn g" onclick="dlCodes()">Pobierz .txt</button></div>
+<label class="f" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ok4" onchange="toggleGo4(this)"> Zapisłem kody w bezpiecznym miejscu</label>
+<div class="msg" id="msg"></div><button class="btn" id="go4" disabled onclick="REG.step=6;renderReg()">Dalej: podsumowanie</button>`}
+function toggleGo4(el){const b=$('go4');if(b)b.disabled=!el.checked}
+function copyCodes(){const t=REG.codes.join('\n');
+ const done=()=>show('Skopiowano 10 kodów do schowka.','o');
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>show('Schowek zablokowany — użyj „Pobierz .txt”.','w'));
+ else show('Schowek niedostępny — użyj „Pobierz .txt”.','w')}
+function dlCodes(){const t='BotGuard – kody zapasowe dla '+REG.email+'\nWygenerowano: '+new Date().toISOString()+'\n\n'+REG.codes.join('\n')+'\n';
+ const a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(t);a.download='botguard-kody-zapasowe.txt';a.click()}
+function vReg5(){return `<h2 class="h">Konto gotowe 🎉</h2><p class="sub">Krok 6 z 6 · podsumowanie konfiguracji bezpieczeństwa</p>${stepsHtml(5)}
+<div class="hint" style="border-style:solid"><b>${esc(REG.name)}</b><br>${esc(REG.email)}<br>
+<span class="badge">Hasło: PBKDF2-SHA256 · 150k</span> ${REG.pending2fa?'<span class="badge w">2FA: nieaktywne (pominięte)</span>':'<span class="badge">2FA: TOTP aktywny</span>'} <span class="badge">E-mail: potwierdzony</span> <span class="badge w">Passkey: do dodania</span></div>
+<p class="muted">Po wejściu do panelu możesz dodać passkey w zakładce „Passkey” i przetestować rotację tokenów w widoku „Profil użytkownika”.</p>
+<div class="msg" id="msg"></div>
+<button class="btn" onclick="regDone()">Wejdź do panelu (BotGuard)</button>
+<div class="row"><button class="btn g" onclick="tab('pk')">Dodaj passkey</button><button class="btn g" onclick="tab('login')">Ekran logowania</button></div>`}
+function regDone(){const u=DB[REG.email];if(!u)return show('Konto nie zostało zapisane — wróć do kroku 2.');startSession(u,{mfa:u.totpVerified===false?'brak (2FA pominięte)':'TOTP',emailVerified:!!(u.emailVerified||REG.verified)})}
+/* ---------- PASSKEY ---------- */
+const getPK=()=>{try{return JSON.parse(sessionStorage.getItem(K_PK)||'null')}catch(e){return null}};
+const setPK=v=>{if(v)sessionStorage.setItem(K_PK,JSON.stringify(v));else sessionStorage.removeItem(K_PK)};
+function renderPk(){const pk=getPK(),u=DEMO||{};
+ $('view').innerHTML=`<h2 class="h">Logowanie passkey</h2><p class="sub">Krok 1 z 2 · klucz FIDO2 oparty na ECDSA P-256</p>
+<div class="hint">${pk?'Zarejestrowany klucz: <b>'+esc(pk.fp)+'</b><br><span>Klucz prywatny żyje wyłącznie w tej sesji przeglądarki.</span>':'Brak zarejestrowanego klucza w tej sesji przeglądarki — zarejestruj passkey poniżej.'}</div>
+<button class="btn" onclick="pkReg()">Zarejestruj passkey (Touch ID / YubiKey)</button>
+<button class="btn g" onclick="pkLogin()">Zaloguj się passkey</button>
+<div class="msg" id="msg"></div>
+<p class="muted">Konto: ${esc(u.email||Object.keys(DB)[0]||'—')} · <button class="link" onclick="tab('login')">wróć do hasła + TOTP</button></p>`}
+async function pkReg(){try{
+ const kp=await S.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const pub=await S.exportKey('raw',kp.publicKey),priv=await S.exportKey('pkcs8',kp.privateKey);
+ const fp=(await sha(hex(pub))).slice(0,32).match(/.{4}/g).join(':').toUpperCase();
+ setPK({fp,pub:b64(pub),priv:b64(priv),at:Date.now()});
+ if(DEMO){DEMO.passkey={fp,at:Date.now()};DB[DEMO.email]=DEMO;saveUsers(DB)}
+ renderPk();show('Passkey zarejestrowany: '+esc(fp)+'<br>Klucz ECDSA P-256 wygenerowany lokalnie, odcisk = SHA-256 klucza publicznego.','o');
+}catch(e){show('Nie udało się utworzyć klucza: '+esc(e&&e.message||e))}}
+async function pkLogin(){const pk=getPK();
+ if(!pk)return show('Najpierw zarejestruj passkey — brak klucza w tej sesji przeglądarki.');
+ try{
+  const priv=await S.importKey('pkcs8',ub64(pk.priv),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+  const pub=await S.importKey('raw',ub64(pk.pub),{name:'ECDSA',namedCurve:'P-256'},true,['verify']);
+  const ch=rnd(32),sig=await S.sign({name:'ECDSA',hash:'SHA-256'},priv,ch);
+  const ok=await S.verify({name:'ECDSA',hash:'SHA-256'},pub,sig,ch);
+  if(!ok)return show('Podpis nie zweryfikował się — klucz odrzucony.');
+  show('Asercja podpisana kluczem passkey (ECDSA P-256). Wydaję tokeny…','o');
+  setTimeout(()=>startSession(DEMO||{name:'Dawid Kulig',email:'dawid@example.com'},{mfa:'Passkey',passkey:true}),500);
+ }catch(e){show('Błąd weryfikacji passkey: '+esc(e&&e.message||e))}}
+/* ---------- OIDC ---------- */
+function oidc(){$('view').innerHTML=`<h2 class="h">Logowanie przez OIDC</h2><p class="sub">Krok 1 z 2 · wybór dostawcy tożsamości</p>
+<button class="btn g" style="justify-content:flex-start;text-align:left" onclick="oidcGo('Google Workspace','#4285f4')"><b style="color:#4285f4;margin-right:8px">G</b> Google Workspace</button>
+<button class="btn g" style="justify-content:flex-start;text-align:left" onclick="oidcGo('Microsoft Entra ID','#0078d4')"><b style="color:#0078d4;margin-right:8px">M</b> Microsoft Entra ID</button>
+<button class="btn g" style="justify-content:flex-start;text-align:left" onclick="oidcGo('Bank / KYC (Open Banking)','#118a4a')"><b style="color:#118a4a;margin-right:8px">B</b> Bank / KYC (Open Banking)</button>
+<div class="msg" id="msg"></div>
+<button class="link" onclick="tab('login')">← Wróć do logowania</button>`}
+async function oidcGo(name){show('Przekierowanie do dostawcy: <b>'+esc(name)+'</b><br>Kod autoryzacyjny: '+hex(rnd(6))+'<br>Weryfikacja PKCE + nonce…','w');
+ await new Promise(r=>setTimeout(r,900));
+ startSession(DEMO||{name:'Dawid Kulig',email:'dawid@example.com'},{mfa:'OIDC (SSO)'})}
+boot();
+</script>
+</body></html>
