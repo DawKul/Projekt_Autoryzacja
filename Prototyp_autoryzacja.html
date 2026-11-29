@@ -19,14 +19,14 @@ label{font-size:12px;margin-right:8px;white-space:nowrap}
 <div><button onclick="skip()">⏩ Przewiń zegar +11 min</button><button class="x" onclick="location.reload()">Reset prototypu</button></div>
 <div class="g">
 
-<div class="c"><h2>1. Użytkownik: hasło + 2FA + tokeny (rozdz. 2)</h2>
-<input id="pw" type="text" value="Test#2026pass" title="hasło demo"><input id="otp" placeholder="kod TOTP" size="8">
+<div class="c"><h2>1. Użytkownik: hasło + 2FA + tokeny</h2>
+<input id="pw" type="text" value="Test#2026pass"><input id="otp" placeholder="kod TOTP" size="8">
 <p>Telefon (aplikacja TOTP, kod co 30 s):</p><div class="big" id="ph">…</div>
 <button onclick="login()">Zaloguj</button><button onclick="refresh()">Odśwież token (rotacja)</button><button onclick="logout()">Wyloguj wszędzie</button>
 <button class="x" onclick="refresh(U.oldRt)">Atak: użyj starego refresh tokena</button>
 <pre id="us"></pre></div>
 
-<div class="c"><h2>2. Delegacja uprawnień bota – RBAC / Scopes (rozdz. 3.1–3.2)</h2>
+<div class="c"><h2>2. Delegacja uprawnień bota – RBAC / Scopes</h2>
 <label><input type="checkbox" class="sc" value="read:market_data" checked>read:market_data</label>
 <label><input type="checkbox" class="sc" value="trade:execute_orders" checked>trade:execute_orders</label>
 <label><input type="checkbox" class="sc" value="trade:cancel_orders" checked>trade:cancel_orders</label>
@@ -35,31 +35,44 @@ label{font-size:12px;margin-right:8px;white-space:nowrap}
 <button onclick="revokeBot()">Cofnij botowi dostęp</button><button class="k" onclick="kill()">🛑 KILL SWITCH</button>
 <pre id="bs"></pre></div>
 
-<div class="c"><h2>3. Bot: zlecenia podpisane HMAC-SHA256 (rozdz. 3.2)</h2>
+<div class="c"><h2>3. Bot: zlecenia podpisane HMAC-SHA256</h2>
 <select id="sd"><option>buy</option><option>sell</option></select><input id="qt" value="0.02" size="5" title="ilość BTC"><input id="pr" value="60000" size="7" title="cena"><button onclick="$('pr').value=EX.px.toFixed(0)">= rynek</button><br>
 <button onclick="order()">Złóż zlecenie</button><button onclick="cancelAll()">Anuluj moje zlecenia</button>
 <p>Ataki z tabeli zagrożeń:</p>
 <button class="x" onclick="replay()">Replay: powtórz pakiet</button><button class="x" onclick="tamper()">MITM: zmień cenę</button>
 <button class="x" onclick="order('old')">Pakiet sprzed 30 s</button><button class="x" onclick="withdraw()">Wypłata środków</button><button class="x" onclick="chpass()">Zmiana hasła konta</button></div>
 
-<div class="c"><h2>4. Giełda i bezpieczniki – Safety Rails (rozdz. 4.2)</h2>
+<div class="c"><h2>4. Giełda i bezpieczniki – Safety Rails</h2>
 <label>Max pozycja % <input id="lp" value="25" size="3" oninput="setLim()"></label>
 <label>Max dzienna strata % <input id="ld" value="3" size="3" oninput="setLim()"></label>
 <label>Poślizg % <input id="ls" value="0.5" size="3" oninput="setLim()"></label><br>
 <button class="x" onclick="crash()">Krach rynku −20%</button><pre id="ex"></pre></div>
 
-<div class="c"><h2>5. Kanał real-time: bilet jednorazowy + heartbeat (rozdz. 4.1)</h2>
+<div class="c"><h2>5. Kanał real-time: bilet jednorazowy + heartbeat</h2>
 <button onclick="getTicket()">1. Pobierz bilet (8 s)</button><button onclick="connect()">2. Połącz biletem</button>
 <p>Kliknij „Połącz” drugi raz: ten sam bilet zostanie odrzucony. Heartbeat co 5 s (w projekcie: kilkanaście sekund).</p><pre id="ch"></pre></div>
 
-<div class="c"><h2>6. Brama, sieć i kradzież danych (rozdz. 1.2, 3.3)</h2>
+<div class="c"><h2>6. Brama, sieć i kradzież danych</h2>
 <button onclick="mtls('sha256:gw-01')">mTLS: certyfikat bramy</button><button class="x" onclick="mtls('sha256:obcy-99')">mTLS: obcy certyfikat</button>
-<button class="x" onclick="flood()">Rate limit: 15 zapytań naraz</button><button class="x" onclick="dump()">Kradzież bazy danych</button>
+<button class="x" onclick="flood()">Rate limit: 15 zapytań naraz</button><button class="x" onclick="wl()">Endpoint spoza whitelisty</button><button class="x" onclick="dump()">Kradzież bazy danych</button>
 <pre id="dump">TLS 1.3 + Certificate Pinning: szyfrowanie transportu jest tu zakładane, przeglądarka robi to za nas.</pre></div>
+
+<div class="c"><h2>7. Kanał e-mail z kodem jednorazowym</h2>
+<label>Odbiorca <input id="mailto" value="dawid@example.com" size="18" title="adres odbiorcy kodu"></label>
+<button onclick="mailSend()">Wyślij kod e-mailem</button><button class="x" onclick="mailExpire()">Symuluj wygaśnięcie (10 min)</button>
+<div id="mbox" style="display:none;border:1px solid var(--b);border-radius:8px;background:var(--bg);padding:10px;margin:8px 0">
+<div style="font-size:12px;color:var(--m);line-height:1.6"><span id="mfrom"></span><br><span id="mto"></span><br><span id="msubj"></span><br><span id="mdate"></span></div>
+<div style="border-top:1px solid var(--b);margin-top:8px;padding-top:8px">
+<p>Dzień dobry,</p><p>Twój jednorazowy kod weryfikacyjny BotGuard:</p>
+<div class="big" id="mcode">— — —</div>
+<p id="mexp"></p><p id="mstatus"></p>
+<p style="font-size:11px">Jeśli to nie Ty, zignoruj tę wiadomość i zmień hasło. BotGuard nigdy nie prosi o kod telefonicznie ani w czacie.</p>
+<p style="font-size:11px">Message-ID: <span id="mmid"></span> · SMTP (symulacja)</p></div></div>
+<label>Kod z wiadomości <input id="mailcode" placeholder="6 cyfr" size="7"></label><button onclick="mailVerify()">Zweryfikuj kod</button>
+</div>
 
 </div>
 <div class="c" style="margin-top:12px"><h2>Dziennik zdarzeń (brama / serwer / bot)</h2><div id="log"></div></div>
-<p>Uwagi: Argon2id nie jest dostępny w WebCrypto, więc hasło chroni PBKDF2-SHA256 (w produkcji: Argon2id). RS256 jest użyte do JWT. Sekret HMAC bota jest trzymany po stronie serwera w szyfrowaniu kopertowym, bo weryfikacja HMAC wymaga samego sekretu (sam skrót nie wystarcza).</p>
 
 <script>
 const $=id=>document.getElementById(id),E=new TextEncoder(),D=new TextDecoder(),S=crypto.subtle;
@@ -74,7 +87,7 @@ function log(m,k){const d=document.createElement('div');d.className=k||'';d.text
 const go=f=>async(...a)=>{try{await f(...a)}catch(e){log('✖ '+(e&&e.message||e),'er')}ui()};
 
 let KEYS,KMS,U={},B={},CH=null,lastPkt=null;
-const DB={user:null,refresh:{},revoked:new Set(),nonces:new Set(),tickets:{},bot:null,exKey:null,killed:false,rl:[],lim:{pos:25,dd:3,slip:0.5}};
+const DB={user:null,refresh:{},revoked:new Set(),nonces:new Map(),tickets:{},bot:null,exKey:null,killed:false,rl:[],lim:{pos:25,dd:3,slip:0.5}};
 const EX={usdt:10000,start:10000,btc:0,px:60000,open:[],susp:false};
 const equity=()=>EX.usdt+EX.btc*EX.px;
 
@@ -95,15 +108,19 @@ async function vjwt(t){const[h,b,s]=t.split('.');if(!await S.verify('RSASSA-PKCS
  const c=JSON.parse(D.decode(ub64u(b)));if(c.exp*1000<now())throw'token wygasł';if(DB.revoked.has(c.sid))throw'sesja unieważniona';return c}
 
 /* ---- brama ---- */
-async function gate(tok,scope){DB.rl=DB.rl.filter(t=>now()-t<10000);DB.rl.push(now());if(DB.rl.length>12)throw'429 Brama: przekroczono limit zapytań';
+const WL=['GET /market/price','GET /market/candles','POST /orders','DELETE /orders','GET /account/balance','POST /rt/ticket'];
+async function gate(tok,scope,ep){DB.rl=DB.rl.filter(t=>now()-t<10000);DB.rl.push(now());if(DB.rl.length>12)throw'429 Brama: przekroczono limit zapytań (Retry-After: 10 s)';
  const c=await vjwt(tok).catch(e=>{throw'401 '+e});
- if(scope&&!(c.scope||[]).includes(scope))throw`403 brak uprawnienia ${scope} (zakresy: ${(c.scope||[]).join(', ')})`;return c}
+ if(scope&&!(c.scope||[]).includes(scope))throw`403 brak uprawnienia ${scope} (zakresy: ${(c.scope||[]).join(', ')})`;
+ if(ep&&!WL.includes(ep))throw`404 Brama: ${ep} poza whitelistą endpointów i metod`;return c}
 async function verifyPacket(b,sig){if(!DB.bot||DB.killed||DB.revoked.has(DB.bot.sid))throw'403 dostęp bota unieważniony';if(b.key!==DB.bot.key)throw'401 nieznany API_KEY';
  const sec=await unseal(DB.bot.sealed);if(hex(await hmac(E.encode(sec),canon(b)))!==sig)throw'400 podpis HMAC niezgodny: dane zmienione po drodze';
  if(Math.abs(now()-b.ts)>5000)throw'400 timestamp starszy niż 5 s: zlecenie odrzucone';
- if(DB.nonces.has(b.nonce))throw'400 nonce już użyty: atak powtórzeniowy zablokowany';DB.nonces.add(b.nonce)}
+ for(const[k,t]of DB.nonces)if(now()-t>300000)DB.nonces.delete(k);
+ if(DB.nonces.has(b.nonce))throw'401 nonce już użyty (cache 5 min): atak powtórzeniowy zablokowany';DB.nonces.set(b.nonce,now())}
 const mtls=go(async c=>{if(!['sha256:gw-01','sha256:auth-02','sha256:risk-03'].includes(c))throw'mTLS: certyfikat '+c+' spoza zaufanego CA, połączenie odrzucone';log('mTLS: certyfikat '+c+' zweryfikowany, polecenie przyjęte','ok')});
-const flood=go(async()=>{let n=0,e;for(let i=0;i<15;i++){try{await gate(B.token,'read:market_data');n++}catch(x){e=x}}log(`15 zapytań: ${n} przyjęto, reszta odrzucona (${e})`,'wn')});
+const flood=go(async()=>{let n=0,e;for(let i=0;i<15;i++){try{await gate(B.token,'read:market_data','GET /market/price');n++}catch(x){e=x}}log(`15 zapytań: ${n} przyjęto, reszta odrzucona (${e})`,'wn')});
+const wl=go(async()=>{log('Bot puka do endpointu spoza whitelisty','wn');await gate(B.token,'read:market_data','POST /admin/users')});
 
 /* ---- użytkownik ---- */
 async function issue(fam){U.at=await jwt({sub:'dawid',sid:fam,role:'user',exp:Math.floor(now()/1000)+600});const rt=hex(rnd(24));DB.refresh[rt]={fam,used:false};U.oldRt=U.rt;U.rt=rt}
@@ -133,10 +150,10 @@ const replay=go(async()=>{if(!lastPkt)throw'Najpierw złóż zlecenie';log('Atak
 const tamper=go(async()=>{const p=await pack({side:$('sd').value,qty:+$('qt').value,price:+$('pr').value});log('MITM zmienia cenę w pakiecie po podpisie','wn');await srvOrder({b:{...p.b,price:p.b.price*.5},sig:p.sig},B.token)});
 const withdraw=go(async()=>{log('Przejęty bot próbuje wypłacić środki','wn');await gate(B.token,'funds:withdraw')});
 const chpass=go(async()=>{log('Przejęty bot próbuje zmienić hasło konta','wn');await gate(B.token,'account:change_password')});
-const cancelAll=go(async()=>{await gate(B.token,'trade:cancel_orders');const n=EX.open.length;EX.open=[];log(`Anulowano ${n} otwartych zleceń bota`,'ok')});
+const cancelAll=go(async()=>{await gate(B.token,'trade:cancel_orders','DELETE /orders');const n=EX.open.length;EX.open=[];log(`Anulowano ${n} otwartych zleceń bota`,'ok')});
 
 /* ---- serwer: bezpieczniki + giełda ---- */
-async function srvOrder(p,tok){await gate(tok,'trade:execute_orders');await verifyPacket(p.b,p.sig);const o=p.b;
+async function srvOrder(p,tok){await gate(tok,'trade:execute_orders','POST /orders');await verifyPacket(p.b,p.sig);const o=p.b;
  if(EX.susp)throw'RAIL: handel zawieszony do końca doby (Max Daily Drawdown)';
  if(o.qty*o.price>equity()*DB.lim.pos/100)throw`RAIL: pozycja ${(o.qty*o.price).toFixed(0)} USDT przekracza ${DB.lim.pos}% kapitału`;
  if(Math.abs(o.price-EX.px)/EX.px*100>DB.lim.slip)throw`RAIL: odchylenie ceny od rynku większe niż ${DB.lim.slip}% (tolerancja poślizgu)`;
@@ -154,18 +171,44 @@ const skip=go(async()=>{off+=11*60000;log('Zegar przesunięty o +11 min (tokeny 
 setInterval(()=>{EX.px*=1+(Math.random()-.5)*.002;match();dd();ui()},1500);
 
 /* ---- kanał real-time ---- */
-const getTicket=go(async()=>{const c=await gate(B.token,'read:market_data'),t=hex(rnd(12));DB.tickets[t]={exp:now()+8000,used:false,sid:c.sid};B.ticket=t;log('Wydano jednorazowy bilet sesyjny (ważny 8 s)','ok')});
+const getTicket=go(async()=>{const c=await gate(B.token,'read:market_data','GET /market/candles'),t=hex(rnd(12));DB.tickets[t]={exp:now()+8000,used:false,sid:c.sid};B.ticket=t;log('Wydano jednorazowy bilet sesyjny (ważny 8 s)','ok')});
 const connect=go(async()=>{const k=DB.tickets[B.ticket];if(!k)throw'Handshake: brak biletu';if(k.used)throw'Handshake: bilet już użyty, połączenie odrzucone';if(k.exp<now())throw'Handshake: bilet wygasł';
  k.used=true;CH={beats:0,iv:setInterval(beat,5000)};log('Handshake OK: kanał WebSocket otwarty (token nie trafił do URL ani logów)','ok')});
 async function beat(){if(!CH)return;CH.beats++;try{try{await vjwt(B.token)}catch(e){if(String(e).includes('wygasł')){await botAuth();log('Ciche odświeżenie poświadczeń w tle','ok')}else throw e}}
  catch(e){return drop('reautoryzacja nieudana: '+(e&&e.message||e))}log('♥ heartbeat #'+CH.beats);ui()}
 function drop(r){if(CH){clearInterval(CH.iv);CH=null}log('Kanał zerwany: '+r,'er');ui()}
 
-/* ---- dane demo, widok ---- */
+/* ---- kanał e-mail z kodem jednorazowym ---- */
+let MAIL=null;
+const mailFmt=c=>c.slice(0,3)+' '+c.slice(3);
+function mailRender(){const b=$('mbox');if(!MAIL||!b)return;b.style.display='block';
+ $('mfrom').textContent='Od: BotGuard Security <no-reply@botguard.app>';
+ $('mto').textContent='Do: '+MAIL.to;
+ $('msubj').textContent='Temat: Kod weryfikacyjny BotGuard: '+mailFmt(MAIL.code);
+ $('mdate').textContent='Wysłano: '+new Date(MAIL.sent).toLocaleString();
+ $('mcode').textContent=mailFmt(MAIL.code);
+ $('mexp').textContent='Kod wygasa o '+new Date(MAIL.exp).toLocaleTimeString()+' (ważny 10 minut).';
+ $('mmid').textContent=MAIL.mid;
+ $('mstatus').innerHTML=MAIL.used?'<span class="ok">Kod użyty — kolejna próba odrzucana (jednorazowość).</span>'
+  :MAIL.exp<now()?'<span class="er">Kod wygasł — wyślij nową wiadomość.</span>':'<span class="wn">Kod aktywny.</span>'}
+const mailSend=go(async()=>{const to=$('mailto').value.trim().toLowerCase();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to))throw'Nieprawidłowy adres e-mail: '+to;
+ MAIL={to,code:String(Math.floor(Math.random()*900000+100000)),sent:now(),exp:now()+600000,used:false,mid:'<'+hex(rnd(8))+'@botguard.app>'};
+ mailRender();log('E-mail z kodem jednorazowym wysłany na '+to+' (SMTP symulowany, TTL 10 min, kod nie trafia do dziennika)','ok')});
+const mailExpire=go(async()=>{if(!MAIL)throw'Najpierw wyślij kod e-mailem';MAIL.exp=now()-1000;mailRender();
+ log('Kod z e-maila wygasł po 10 minutach','wn')});
+const mailVerify=go(async()=>{if(!MAIL)throw'Najpierw wyślij kod e-mailem';
+ if(MAIL.used)throw'401 kod jednorazowy: ten kod został już użyty';
+ if(MAIL.exp<now())throw'401 kod wygasł: wyślij nowy e-mail';
+ const c=$('mailcode').value.replace(/\D/g,'');if(c.length!==6)throw'Podaj 6-cyfrowy kod z wiadomości';
+ if(c!==MAIL.code){log('Błędny kod z e-maila odrzucony','er');throw'401 błędny kod weryfikacyjny'}
+ MAIL.used=true;mailRender();log('Kod z e-maila potwierdzony: tożsamość zweryfikowana, kod unieważniony','ok')});
+
+/* ---- dane i widok ---- */
 function ui(){$('us').textContent=U.at?`zalogowany\naccess:  ${U.at.slice(0,34)}…\nrefresh: ${U.rt.slice(0,12)}… (HttpOnly)`:'niezalogowany';
  $('bs').textContent=DB.bot?(DB.killed?'unieważniony (kill switch)':(DB.revoked.has(DB.bot.sid)?'dostęp cofnięty':`aktywny ${DB.bot.key}\nzakresy: ${DB.bot.scopes.join(', ')||'brak'}\nskrót sekretu: ${DB.bot.secretHash.slice(0,20)}…`)):'brak bota';
  $('ex').textContent=`Kurs BTC: ${EX.px.toFixed(0)} USDT\nUSDT: ${EX.usdt.toFixed(2)} | BTC: ${EX.btc.toFixed(4)}\nKapitał: ${equity().toFixed(2)} (${((equity()/EX.start-1)*100).toFixed(2)}%)\nOtwarte zlecenia: ${EX.open.length}\nHandel: ${EX.susp?'ZAWIESZONY (drawdown)':'aktywny'}`;
- $('ch').textContent=(CH?`połączony, heartbeat #${CH.beats}`:'rozłączony')+(B.ticket?`\nostatni bilet: ${B.ticket.slice(0,10)}…`:'')}
+ $('ch').textContent=(CH?`połączony, heartbeat #${CH.beats}`:'rozłączony')+(B.ticket?`\nostatni bilet: ${B.ticket.slice(0,10)}…`:'');mailRender()}
 const dump=go(async()=>{$('dump').textContent=JSON.stringify({hasloHash:DB.user.pw.slice(0,24)+'…',sekretBotaSkrót:DB.bot&&DB.bot.secretHash.slice(0,24)+'…',kluczGieldowy:DB.exKey,sekretBotaSealed:DB.bot&&DB.bot.sealed},null,1);
  log('Atakujący skopiował całą bazę: są tylko szyfrogramy i zawinięte klucze DEK','wn');
  try{const f=await S.generateKey({name:'AES-GCM',length:256},false,['decrypt']);await S.decrypt({name:'AES-GCM',iv:unhex(DB.exKey.iv2)},f,unhex(DB.exKey.wk))}
