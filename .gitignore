@@ -3,9 +3,22 @@
 *.log
 *.out
 *.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
 *.synctex.gz
+*.xdv
 ~$*
 
 # systemowe
 Thumbs.db
 .DS_Store
+
+# Zrzuty ekranu do rozdzialu 7. Sa potrzebne tylko do zbudowania PDF-a i leza
+# lokalnie; w repo ich nie ma, bo dokumentacja zawiera je juz w sobie (rozdz. 7),
+# a kazdy commit zrzutow to ~1 MB binariow w historii.
+Screenshot_*.png
+
+# Starsza wersja dokumentacji (v2) - zastepuje ja Projekt_autoryzacja_klienta3.
+Projekt_autoryzacja_klienta2.pdf

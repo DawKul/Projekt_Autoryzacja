@@ -1,21 +1,25 @@
 % =====================================================================
 %  Projekt_autoryzacja_klienta3.tex
-%  Wersja 3 dokumentacji technicznej.
+%  Dokumentacja techniczna: architektura i implementacja systemu
+%  autoryzacji pomiedzy botem transakcyjnym a uzytkownikiem.
 %
-%  Dokument jest wierna kopia "Projekt_autoryzacja_klienta2" (ta sama
-%  struktura, ta sama tresc rozdzialow 1-4), uzupelniona wylacznie o to,
-%  co zostalo zrealizowane/uszczegolowione w prototypie (login.html,
-%  index.html): parametry implementacyjne, rozdzial 4.3, macierz
-%  zgodnosci i wykaz zmian.
+%  Wersja finalna. Rozdzialy 1-4 opisuja architekture rozwiazania; w kazdym
+%  z nich znajduje sie podpunkt "Implementacja" (makro \impl) pokazujacy,
+%  jak dane wymaganie dziala w aplikacji: login.html (logowanie,
+%  rejestracja, passkey) oraz index.html (profil uzytkownika, panel
+%  administratora, laboratorium).
 %
-%  Kompilacja w Overleaf: pdfLaTeX (ustawienie domyslne). Brak plikow
-%  zewnetrznych, brak bibliografii.
+%  Podpunkty "Implementacja" maja wlasny naglowek, zeby byly czytelne tak
+%  samo jak kazdy inny podpunkt dokumentacji.
 %
-%  Tresc dodana wzgledem wersji 2 jest wydzielona w osobne akapity,
-%  rozpoczynajace sie od wytluszczonego slowa "Implementacja" (makro
-%  \impl), drukowane tym samym, czarnym krojem co pozostala tresc.
-%  Rozszerzenia strukturalne (rozdzial 4.3, Dodatki A i B) maja wlasne
-%  tytuly i rowniez nie sa wyrozniane kolorem.
+%  Rozdzialy 5-7 sa zwyklymi, numerowanymi punktami pracy, a nie dodatkami:
+%  5 - macierz zgodnosci implementacji z wymaganiami, 6 - mapa przeplywow
+%  (TikZ), 7 - zrzuty ekranu aplikacji. Dzieki temu maja numery w spisie
+%  tresci i mozna sie do nich odwolywac tak samo jak do rozdzialow 1-4.
+%
+%  Kompilacja: pdfLaTeX, dwa przebiegi (spisy tresci/rysunkow i \ref).
+%  Wymagane sa pliki Screenshot_1.png ... Screenshot_6.png lezace obok
+%  pliku .tex.
 % =====================================================================
 \documentclass[11pt,a4paper]{article}
 
@@ -32,13 +36,50 @@
 \usepackage{titlesec}
 \usepackage[hidelinks]{hyperref}
 
-% --- akapity dodane w wersji 3 (naglowek ,,Implementacja'') ------------
-\newcommand{\impl}[1]{%
-  \par\medskip\noindent\hspace{\parindent}\textbf{Implementacja.}\ #1\par}
+% --- zrzuty ekranu aplikacji (rozdz. 7) ---------------------------------
+% Obrazy leza obok pliku .tex, wiec kompilacja nie wymaga sciezek
+% bezwzglednych -- dokument da sie przeniesc razem z plikami PNG.
+% Pakiet float + opcja [H]: zrzut musi stac dokladnie nad swoim "Opisem
+% rysunku". Przy zwyklym [htbp] LaTeX przenosil obraz na nastepna strone
+% i opis odnosil sie do rysunku, ktorego jeszcze nie bylo widac.
+\usepackage{graphicx}
+\usepackage{float}
 
-% --- numeracja jak w wersji 2 (kropka po numerze w tresci) ------------
+% --- rysunki TikZ (mapa przeplywow, rozdz. 6) ---------------------------
+% Kazda strefa zaufania ma odrebny odcien, ktory pozostaje rozroznialny
+% takze w druku czarno-bialym. Czerwien (alert) znaczy "uprawnienie, ktorego
+% dany podmiot nie otrzymuje w zadnym scenariuszu".
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{zPub}{HTML}{C0714F}   \definecolor{zPubBg}{HTML}{FBEEE6}
+\definecolor{zGw}{HTML}{B8871F}    \definecolor{zGwBg}{HTML}{FDF3D8}
+\definecolor{zIn}{HTML}{2F7A6B}    \definecolor{zInBg}{HTML}{E6F2EF}
+\definecolor{zEx}{HTML}{5A6473}    \definecolor{zExBg}{HTML}{EDEFF2}
+\definecolor{alert}{HTML}{B3261E}
+\tikzset{
+  akt/.style={draw=#1!80!black,fill=white,rounded corners=2pt,align=center,
+              inner sep=3pt,minimum height=7mm},
+  dane/.style={->,line width=1pt,>={Stealth[length=2mm,width=1.6mm]}},
+  ctrl/.style={->,dashed},
+  aud/.style={->,dotted,line width=0.9pt},
+  mtls/.style={->,double,double distance=1.1pt},
+  uj/.style={->,dashed,color=alert}}
+
+% --- punkty ,,Implementacja'' jako osobny podpunkt ---------------------
+% Kazdy rozdzial konczy sie podpunktem ,,Implementacja''. Ma on wlasny
+% naglowek (a nie pogrubione wprowadzenie w akapicie), zeby w tresci dalo
+% sie go znalezc tak samo latwo jak kazdy inny podpunkt pracy. Naglowek
+% jest nienumerowany: numeracja podrzedna kolidowalaby z identyfikatorami
+% wymagan z rozdzialu 5 (np. 3.2.2 albo 4.3.1).
+\newcommand{\impl}[1]{%
+  \subsubsection*{Implementacja}%
+  \noindent #1\par}
+
+% --- numeracja sekcji z kropka po numerze w tresci --------------------
 \titleformat{\section}{\normalfont\Large\bfseries}{\thesection.}{0.6em}{}
 \titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{}{0em}{}
+\titlespacing*{\subsubsection}{0pt}{1.2ex plus .2ex}{0.4em}
 
 \setlist[itemize]{label=\textbullet,topsep=0.4em,itemsep=0.25em,parsep=0pt,leftmargin=1.4em}
 \setlist[itemize,2]{label=--,leftmargin=1.6em,itemsep=0.15em}
@@ -60,14 +101,13 @@
 \vspace{1.4cm}
 {\Large\bfseries Architektura i Implementacja Systemu Autoryzacji\\[0.25cm]
 Pomiędzy Botem Transakcyjnym a Użytkownikiem\par}
-\vspace{1.1cm}
-{\large Wersja 3 -- zaktualizowana o implementację prototypu\par}
 \vfill
 {\large Autor: Dawid Kulig\par}
 \vspace{0.6cm}
-{\large Data: 22 listopada 2026\par}
+{\large Data: 29 listopada 2026\par}
 \vfill
-{\large Wydział / Instytucja / Organizacja\par}
+{\large Akademia Nauk Stosowanych w Nowym Sączu\\[0.25cm]
+Wydział Nauk Inżynieryjnych\par}
 \vspace{1.0cm}
 \end{center}
 \clearpage
@@ -77,6 +117,10 @@ Pomiędzy Botem Transakcyjnym a Użytkownikiem\par}
 % =====================================================================
 \pagenumbering{arabic}
 \tableofcontents
+
+\vspace{1.2em}
+\listoffigures
+
 \clearpage
 
 % =====================================================================
@@ -119,14 +163,44 @@ W systemie wyróżniono trzy główne strony:
 Żaden z kluczowych elementów systemu (baza danych, mechanizm logowania) nie jest
 bezpośrednio wystawiony na publiczny Internet. Jedynym punktem wejścia jest brama
 sieciowa (API Gateway), która działa jak recepcja: zatrzymuje podejrzany ruch, sprawdza cyfrowe bilety wstępu i dba o to, by serwery nie zostały przeciążone zbyt dużą liczbą
-zapytań.
+zapytań. Strefy zaufania oraz kolejność kontroli, przez które przechodzi każde
+żądanie, przedstawiają rysunki~\ref{rys:strefy}--\ref{rys:sekrety}
+w rozdziale~\ref{sec:przeplywy}.
 
-\impl{W prototypie brama otrzymała twardy limit przepustowości: 12 zapytań na
-10 sekund dla każdego klucza API, odpowiedź \texttt{429} z nagłówkiem \texttt{Retry-After},
-oraz whitelistę endpointów i metod -- żądanie spoza listy kończy się odpowiedzią
-\texttt{404 Not Found}, niezależnie od rodzaju tokenu.}
+\impl{Brama sieciowa wykonuje cztery kontrole w ustalonej kolejności: limit
+przepustowości, weryfikację tokenu, sprawdzenie zakresu oraz whitelistę endpointów.
+Limit jest oknem przesuwnym ostatnich 10 sekund i wynosi 12 żądań na klucz API;
+trzynaste i każde kolejne żądanie otrzymuje odpowiedź \texttt{429} z nagłówkiem
+\texttt{Retry-After: 10 s}. Test ,,Rate limit: 15 zapytań naraz'' pokazuje, że
+dokładnie 12 żądań zostaje przyjętych, a pozostałe są odrzucane jeszcze przed
+warstwą aplikacji.\par
+Weryfikacja tokenu obejmuje podpis RS256, termin ważności oraz obecność
+identyfikatora sesji (\texttt{sid}) na denyliscie; niepowodzenie kończy się
+odpowiedzią \texttt{401} wraz z podaniem przyczyny. Następnie brama porównuje
+zakres wymagany przez operację z listą \texttt{scope} w tokenie -- brak zakresu
+daje odpowiedź \texttt{403} z wyliczeniem zakresów, które użytkownik faktycznie
+posiada -- i sprawdza parę metoda--ścieżka na whiteliscie sześciu endpointów:
+\texttt{GET /market/price}, \texttt{GET /market/candles}, \texttt{POST /orders},
+\texttt{DELETE /orders}, \texttt{GET /account/balance} oraz
+\texttt{POST /rt/ticket}. Żądanie spoza listy kończy się odpowiedzią
+\texttt{404 Not Found} niezależnie od rodzaju i ważności tokenu, dzięki czemu
+istnienie endpointów administracyjnych nie jest ujawniane.\par
+Ruch maszynowy jest dodatkowo uwierzytelniany obustronnie: akceptowane są wyłącznie
+certyfikaty wystawione przez zaufane CA (\texttt{sha256:gw-01},
+\texttt{sha256:auth-02}, \texttt{sha256:risk-03}), a certyfikat spoza tej listy
+powoduje natychmiastowe odrzucenie połączenia. Szyfrowanie TLS 1.3 z przypięciem
+certyfikatu należy do warstwy transportowej i realizuje je przeglądarka,
+dlatego w panelu administratora pozycje ,,TLS 1.3 + HSTS'' oraz
+,,Certificate Pinning'' są oznaczone jako aktywne, a ,,mTLS x.509'' jako
+element warstwy usług wewnętrznych. Ekran panelu administratora z tymi kontrolami pokazano
+na rysunku~\ref{rys:admin}.}
 
-\clearpage
+\begingroup
+% Tabela 1 dziedziczy globalne \arraystretch{1.25} z preambuly, przez co 7 wierszy
+% zajmowalo cala strone i wypychalo akapit o TLS/mTLS na niemal pusta kartke.
+% Zageszczenie jak w tabeli z rozdzialu 5 (tam: \footnotesize + 0.94).
+\small
+\renewcommand{\arraystretch}{1.05}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{5.9cm}>{\raggedright\arraybackslash}p{6.1cm}@{}}
 \caption{Typowe zagrożenia sieciowe i metody ochrony w systemie}\label{tab:zagrozenia}\\
 \toprule
@@ -167,9 +241,12 @@ Kradzież bazy danych &
 Wyciek kopii bazy z hasłami użytkowników i zaszyfrowanymi kluczami giełdowymi. &
 Hasła wyłącznie jako skrót Argon2id, klucze giełdowe w modelu envelope encryption, a klucz nadrzędny (KEK) poza bazą -- w module KMS/HSM.\\
 \end{longtable}
+\endgroup
 
-\noindent{\footnotesize Wiersze 5--7 dodano w wersji 3 na podstawie macierzy zagrożeń
-prototypu; pozostałe wiersze pochodzą z wersji 2.\par}
+% Ostatnie dwa wiersze akapitu spadaly samotnie na nastepna strone (rozdzial 2
+% zaczyna sie od \clearpage, wiec zostawaly na niemal pustej kartce). Zwiekszenie
+% wysokosci strony o dwa wiersze konczy akapit na stronie z tabela.
+\enlargethispage{2\baselineskip}
 
 Komunikacja z zewnątrz (od użytkownika i od bota) jest w całości szyfrowana protokołem TLS 1.3, co uniemożliwia podejrzenie przesyłanych haseł. Z kolei wewnątrz samej
 infrastruktury serwerowej stosuje się dwustronną weryfikację mTLS (Mutual TLS).
@@ -186,7 +263,8 @@ systemu, a nie złośliwym oprogramowaniem.
 Aby system mógł chronić środki finansowe, musi mieć stuprocentową pewność, że osoba
 logująca się do panelu to faktyczny właściciel konta, a nie intruz posługujący się wyciekiem
 danych z innego serwisu. W tym rozdziale opisano mechanizmy weryfikacji tożsamości
-człowieka oraz sposób zarządzania jego sesją.
+człowieka oraz sposób zarządzania jego sesją, a na końcu -- w punkcie 2.3 -- pokazano
+cały przebieg pierwszej wizyty nowego użytkownika w systemie.
 
 \subsection{Warstwa logowania i zarządzania sesją}
 
@@ -217,22 +295,34 @@ Proces logowania oparto na uznanych międzynarodowych standardach branżowych:
   \end{itemize}
 \end{itemize}
 
-\impl{W prototypie warstwa ta została zrealizowana jako ekran \texttt{login.html} z trzema
+\impl{Warstwę tę realizuje ekran \texttt{login.html} z trzema
 zakładkami: ,,Logowanie'', ,,Rejestracja'' i ,,Passkey''. Rejestracja prowadzi użytkownika
-przez pięć kroków: dane podstawowe z akceptacją regulaminu, hasło (minimum 12 znaków,
-wielka i mała litera, cyfra, znak specjalny, wskaźnik siły), klucz TOTP z kodem QR,
-10 jednorazowych kodów zapasowych (w bazie wyłącznie skróty SHA-256) oraz podsumowanie
-konfiguracji. Logowanie wymaga hasła i kodu TOTP; trzy nieudane próby blokują konto na
-30 sekund. Kod TOTP akceptowany jest także w oknie $-$30 s, co kompensuje różnice zegarów.
-Passkey jest symulowany w WebCrypto kluczem ECDSA P-256 (odcisk = SHA-256 klucza
-publicznego), ponieważ protokół \texttt{file://} blokuje \texttt{navigator.credentials}.
-Logowanie OIDC odwzorowuje przekierowanie do dostawcy tożsamości i weryfikację
-PKCE, \texttt{state} oraz \texttt{nonce}. W wersji demonstracyjnej Argon2id zastąpiono
-PBKDF2-SHA256 ze 150\,000 iteracji, gdyż WebCrypto nie udostępnia Argon2id.
-Dodatkowo prototyp pokazuje kanał kodów jednorazowych e-mailem: skrzynka w panelu 7
-laboratorium prezentuje nadawcę \texttt{no-reply@botguard.app}, odbiorcę, temat, kod
+przez sześć kroków: (1)~dane podstawowe z akceptacją regulaminu, (2)~hasło (minimum
+12 znaków, wielka i mała litera, cyfra, znak specjalny, wskaźnik siły), (3)~potwierdzenie
+adresu e-mail kodem 6-cyfrowym, (4)~aplikacja uwierzytelniająca TOTP (klucz w postaci
+heksadecymalnej oraz kod QR), (5)~10 jednorazowych kodów zapasowych (w bazie wyłącznie
+skróty SHA-256) oraz (6)~podsumowanie konfiguracji. Krok 4 można pominąć przyciskiem
+,,Pomiń skanowanie --- dodam aplikację później'': konto zostaje wtedy aktywowane, drugi
+czynnik pozostaje nieaktywny (w podsumowaniu i w panelu widoczne jako ,,2FA: nieaktywne
+(pominięte)''), a logowanie odbywa się samym hasłem do czasu dodania aplikacji.\par
+Kod e-mail jest ważny 10 minut i można go użyć trzykrotnie; trzecia błędna próba
+unieważnia wiadomość i wymaga wysłania nowej. Logowanie wymaga hasła i kodu TOTP;
+trzy nieudane próby blokują konto na 30 sekund. Kod TOTP akceptowany jest także
+w oknie $-$30 s, co kompensuje różnice zegarów. Dziesięć kodów zapasowych można
+skopiować do schowka lub pobrać jako plik tekstowy, a każdy z nich działa jednorazowo;
+po zalogowaniu sesja zapisuje informację o użytej metodzie (,,TOTP'' albo ,,brak
+(2FA pominięte)''), dzięki czemu panel od razu pokazuje stan drugiego czynnika.\par
+Passkey jest realizowany w WebCrypto kluczem ECDSA P-256 (odcisk = SHA-256 klucza
+publicznego), ponieważ mechanizm \texttt{navigator.credentials} nie jest dostępny
+dla dokumentu otwieranego z dysku lokalnego. Logowanie OIDC odwzorowuje
+przekierowanie do dostawcy tożsamości i weryfikację PKCE, \texttt{state} oraz
+\texttt{nonce}. Zamiast Argon2id zastosowano PBKDF2-SHA256 ze 150\,000 iteracji,
+gdyż WebCrypto nie udostępnia Argon2id.\par
+Kanał kodów jednorazowych e-mailem obsługuje zarówno krok 3 rejestracji, jak i skrzynka
+w panelu 7 laboratorium: prezentuje nadawcę \texttt{no-reply@botguard.app}, odbiorcę, temat, kod
 6-cyfrowy i termin ważności 10 minut; drugie użycie kodu kończy się odpowiedzią
-\texttt{401}, a sam kod nie trafia do dziennika zdarzeń.}
+\texttt{401}, a sam kod nie trafia do dziennika zdarzeń. Ekran logowania i rejestracji
+przedstawia rysunek~\ref{rys:login}.}
 
 \subsection{Cykl życia tokenów}
 
@@ -260,14 +350,91 @@ podobnie jak hotelowa karta magnetyczna.
   użytkownika, zmuszając do ponownej weryfikacji.
 \end{itemize}
 
-\impl{W prototypie przyjęto czas życia access tokena równy 10 minut, a token podpisywany
-jest algorytmem RS256; w panelu działa licznik pozostałego czasu (TTL), przycisk
-,,Rotuj tokeny'' oraz kontrolowana symulacja ataku ,,Atak: użyj starego RT'', po której
-cała rodzina tokenów i wszystkie sesje zostają unieważnione. Identyfikator sesji
-(\texttt{sid}) trafia na denylistę przy wylogowaniu i przy użyciu wyłącznika awaryjnego.
-Sesja demonstracyjna jest przechowywana w \texttt{sessionStorage} (klucz
-\texttt{bg.session}); w produkcji refresh token pozostaje w ciasteczku HttpOnly/Secure,
-a przeglądarka nigdy nie ma dostępu do jego treści.}
+\impl{Access token jest podpisywany algorytmem RS256 i zawiera identyfikator
+użytkownika, identyfikator sesji (\texttt{sid}), rolę, listę zakresów oraz znacznik
+ważności ustawiony na 10 minut od chwili wydania. W widoku profilu działa licznik
+pozostałego czasu (TTL), przycisk ,,Rotuj tokeny'' (odświeżenie poświadczeń) oraz
+przycisk ,,Wyloguj ze wszystkich''. W laboratorium przycisk ,,Przewiń zegar +11 min''
+przesuwa czas symulacji poza okres ważności tokenu, co pozwala zobaczyć, że brama odrzuca
+wygasły token i wymaga odświeżenia.\par
+Refresh token jest losowym identyfikatorem o długości 24 bajtów, powiązanym po stronie
+serwera z rodziną sesji i znacznikiem jednorazowego użycia. Każde odświeżenie
+unieważnia poprzedni token i wydaje nowy komplet, a ponowne użycie tokenu oznaczonego
+jako zużyty jest traktowane jako kradzież: cała rodzina sesji trafia na denylistę,
+wszystkie urządzenia zostają wylogowane, a w dzienniku pojawia się wpis alarmowy.
+Scenariusz ,,Atak: użyj starego RT'' wywołuje dokładnie tę reakcję.\par
+Identyfikator sesji trafia na denylistę przy wylogowaniu, przy cofnięciu botowi dostępu
+oraz przy użyciu wyłącznika awaryjnego, i jest sprawdzany przy każdym żądaniu bramy.
+Po zalogowaniu dane sesji są przechowywane w \texttt{sessionStorage} (klucz
+\texttt{bg.session}), aby odświeżenie karty nie kończyło pracy z panelem; sam refresh
+token pozostaje w ciasteczku \texttt{HttpOnly}/Secure, a kod aplikacji nigdy nie ma
+dostępu do jego treści.}
+
+\subsection{Pierwsza wizyta w systemie -- droga nowego użytkownika}
+
+Punkty 2.1 i 2.2 opisują mechanizmy. Ten punkt pokazuje je w działaniu: przebieg
+pierwszej sesji osoby, która nie ma jeszcze konta -- od otwarcia ekranu logowania do
+chwili, w której system wydaje jej pierwszy token. Kolejność etapów odpowiada numeracji
+kreatora w \texttt{login.html} (sześć kroków), a po drodze każdy etap zamyka kontrola,
+która musi przejść: wykonana lokalnie w przeglądarce albo po stronie aplikacji.
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=0.35em]
+\item \textbf{Wejście i wybór ścieżki.} Nowy użytkownik trafia na ekran z trzema
+  zakładkami: ,,Logowanie'', ,,Rejestracja'' i ,,Passkey''. Konta jeszcze nie ma, więc
+  wybiera rejestrację. Na tym etapie nie wysyła żadnych danych: ekran nie wykonuje
+  zapytania sieciowego, a strona nie ładuje kodu z zewnętrznych serwerów, więc nie
+  istnieje kanał, przez który hasło mogłoby wyciec przed pierwszym kliknięciem.
+
+\item \textbf{Dane podstawowe (krok 1 z 6).} Użytkownik podaje imię i adres e-mail oraz
+  zaznacza akceptację regulaminu i polityki bezpieczeństwa. Checkbox jest obowiązkowy:
+  bez niego nie da się przejść do kroku 2, a próba kończy się komunikatem ,,Akceptacja
+  regulaminu jest obowiązkowa''. Jest to jedyny moment, w którym użytkownik przyjmuje
+  warunki korzystania z systemu.
+
+\item \textbf{Hasło (krok 2 z 6).} Wymagane jest co najmniej 12 znaków oraz wielka litera,
+  mała litera, cyfra i znak specjalny; pasek siły ocenia hasło na bieżąco i zatrzymuje
+  kreator, jeśli któryś warunek nie jest spełniony. Hasło nie jest nigdzie wysyłane:
+  przeglądarka liczy z niego skrót PBKDF2-SHA256 ze 150\,000 iteracji i losową,
+  16-bajtową solą (przycisk zmienia wtedy nazwę na ,,Liczenie PBKDF2\ldots''), a do
+  magazynu trafia wyłącznie sól i skrót. Kopia tego magazynu nie zawiera więc hasła
+  w postaci jawnej -- dokładnie tak, jak opisano w punkcie 2.1.
+
+\item \textbf{Potwierdzenie adresu e-mail (krok 3 z 6).} Na skrzynkę trafia kod
+  sześciocyfrowy. Jest ważny 10 minut (licznik odlicza czas na ekranie), działa
+  jednorazowo, trzy błędne próby unieważniają go, a każda nowa wiadomość unieważnia
+  poprzedni kod. Ten etap jest pierwszym realnym dowodem tożsamości: potwierdza, że
+  osoba rejestrująca się kontroluje podany adres. Wiadomość zawiera ostrzeżenie, że
+  nikt nie poprosi o ten kod telefonicznie ani w odpowiedzi na wiadomość -- to
+  standardowa obrona przed wyłudzeniem kodu.
+
+\item \textbf{Aplikacja uwierzytelniająca TOTP (krok 4 z 6).} Użytkownik dodaje klucz
+  (kod QR albo 40 znaków heksadecymalnych) do Google Authenticator, Authy lub 1Password
+  i potwierdza go pierwszym wygenerowanym kodem. Może też wybrać ,,Pomiń skanowanie ---
+  dodam aplikację później'': konto powstaje, ale drugi czynnik pozostaje nieaktywny, a
+  stan ten jest trwale widoczny w podsumowaniu i w profilu jako ,,2FA: nieaktywne
+  (pominięte)''. System nie sugeruje wtedy, że konto jest w pełni chronione.
+
+\item \textbf{Kody zapasowe (krok 5 z 6).} Użytkownik otrzymuje 10 kodów jednorazowych
+  i może je skopiować albo pobrać jako plik. Magazyn przechowuje wyłącznie ich skróty
+  SHA-256, więc sama kopia bazy nie pozwala się zalogować. Kody są zabezpieczeniem na
+  wypadek utraty telefonu, a nie drugim hasłem.
+
+\item \textbf{Podsumowanie i aktywacja (krok 6 z 6).} Ostatni ekran pokazuje, które
+  metody ochrony są aktywne (,,Hasło: PBKDF2-SHA256 $\cdot$ 150k'', ,,2FA: TOTP
+  aktywny''). Po potwierdzeniu powstaje sesja: identyfikator \texttt{sid}, access token
+  ważny 10 minut oraz refresh token z rotacją, a zdarzenie trafia do dziennika audytu.
+  Konto nie ma jeszcze żadnych uprawnień handlowych -- dopiero w profilu użytkownik
+  dodaje parę kluczy API bota, wybiera trzy zakresy i ustawia bezpieczniki z punktu 4.2.
+\end{enumerate}
+
+Dwie kontrole działają przez cały ten czas, niezależnie od kroku. Pierwsza to blokada
+konta po trzech nieudanych próbach logowania: licznik jest prowadzony dla adresu e-mail,
+a po przekroczeniu progu konto zostaje zamknięte na 30 sekund i użytkownik widzi
+pozostały czas. Druga to limit 12 zapytań na 10 sekund na klucz API, egzekwowany przez
+bramę sieciową -- chroni ona ekran logowania przed zalewem żądań i zgadywaniem haseł.
+Droga kończy się na pustym koncie: bez podłączonego bota nie ma czego przejąć, a ryzyko
+pojawia się dopiero wraz z pierwszym kluczem giełdowym (punkt 3.3). Cały opisany przebieg
+odbywa się na ekranie z rysunku~\ref{rys:login}.
 
 % =====================================================================
 %  3. AUTORYZACJA BOTA
@@ -298,10 +465,21 @@ oraz precyzyjnych zakresów uprawnień (Scopes):
   pozostają uwięzione na rachunku giełdowym właściciela i nie mogą zostać wyprowadzone.
 \end{itemize}
 
-{\sloppy\impl{W panelu użytkownika każdy z trzech zakresów ma osobny przełącznik, a pozycja
-\texttt{funds:withdraw} jest widoczna, lecz trwale wyłączona. Zakresy są sprawdzane przy
-każdym żądaniu (nie tylko podczas logowania), a każda zmiana uprawnień trafia do
-dziennika audytu.}\par}
+{\sloppy\impl{W panelu użytkownika każdy z trzech dopuszczalnych zakresów
+(\texttt{read:market\_data}, \texttt{trade:execute\_orders},
+\texttt{trade:cancel\_orders}) ma osobny przełącznik, natomiast pozycja
+\texttt{funds:withdraw} jest widoczna na liście, ale wyłączona na stałe i nie można jej
+włączyć z poziomu interfejsu. Zestaw zaznaczonych zakresów jest zapisywany w chwili
+tworzenia bota i od tej pory stanowi treść żądania \texttt{scope} w jego tokenie;
+odznaczenie zakresu i ponowne uruchomienie bota wydaje token o węższym zestawie
+uprawnień.\par
+Zakresy są weryfikowane przy każdym żądaniu bramy, a nie tylko podczas logowania, więc
+token wydany przed zmianą uprawnień nie pozwala wykonać operacji, której użytkownik już
+nie delegował. Każde zaznaczenie lub odznaczenie zakresu, uruchomienie bota oraz
+cofnięcie mu dostępu trafia do dziennika audytu z czasem, treścią zdarzenia i kategorią
+(operacja poprawna, ostrzeżenie, błąd), dzięki czemu w panelu administratora można
+odtworzyć, kto i kiedy zmienił uprawnienia. Widok profilu z przełącznikami zakresów,
+limitów i przyciskiem wyłącznika awaryjnego przedstawia rysunek~\ref{rys:profil}.}\par}
 
 \subsection{Generowanie i dystrybucja poświadczeń bota}
 
@@ -326,11 +504,28 @@ samo obliczenie. Jeśli ktoś po drodze zmieniłby chociaż jedną cyfrę w ceni
 próbował wysłać to samo polecenie ponownie po kilku sekundach, podpisy nie będą się
 zgadzać i zlecenie zostanie natychmiast odrzucone.
 
-\impl{W prototypie identyfikator bota ma postać \texttt{bk\_live\_\ldots}, a podpis obejmuje
-metodę, ścieżkę, treść żądania, timestamp i nonce. Akceptowane jest wyłącznie żądanie
-nie starsze niż 5 sekund; nonce jest zapamiętywany na 5 minut, a jego powtórzenie kończy
-się odpowiedzią \texttt{401} (replay). API\_SECRET w bazie istnieje tylko jako skrót i nigdy
-nie pojawia się w logach.}
+\impl{Identyfikator bota ma postać \texttt{bk\_live\_\ldots} (sześć losowych
+bajtów w zapisie szesnastkowym), a \texttt{API\_SECRET} to 32 losowe bajty generowane
+przy uruchomieniu bota. W bazie serwera sekret nie istnieje w postaci jawnej: przechowywany
+jest wyłącznie jego skrót SHA-256 (służący do porównania) oraz kopia zaszyfrowana kopertą
+kryptograficzną (potrzebna do weryfikacji podpisów w imieniu bota). Panel pokazuje jedynie
+pierwsze znaki skrótu, a dziennik zdarzeń nigdy nie zawiera sekretu ani nagłówków podpisu.
+\par
+Podpis obejmuje komplet danych żądania: identyfikator klucza, metodę i ścieżkę, treść
+żądania, znacznik czasu oraz nonce. Dane są kanonizowane (klucze sortowane rosnąco), a
+następnie podpisywane algorytmem HMAC-SHA-256. Serwer odrzuca żądanie w ustalonej
+kolejności: brak aktywnego bota lub unieważniony \texttt{sid} (\texttt{403}), nieznany
+\texttt{API\_KEY} (\texttt{401}), niezgodny podpis po zmianie danych w drodze
+(\texttt{400}), znacznik czasu starszy niż 5 sekund (\texttt{400}) oraz powtórzony nonce
+(\texttt{401}). Nonce jest pamiętany przez 5 minut, a wpisy starsze są usuwane z pamięci
+podręcznej.\par
+Trzy przyciski ataku odwzorowują tę kontrolę: ,,Replay: powtórz pakiet'' kończy się
+odrzuceniem powtórzonego nonce, ,,MITM: zmień cenę'' -- niezgodnością podpisu, a
+,,Pakiet sprzed 30 s'' -- przekroczeniem okna czasowego. Próby wypłaty środków i zmiany
+hasła kończą się odpowiedzią \texttt{403} (brak zakresu) lub \texttt{404} (endpoint poza
+whitelistą), ponieważ bot nie posiada tych uprawnień w ogóle. Odnowienie tokenu bota
+odbywa się podpisanym żądaniem HMAC, więc nawet przechwycenie ruchu nie pozwala wydać
+sobie nowego tokenu bez znajomości sekretu.}
 
 \subsection{Bezpieczne przechowywanie kluczy giełdowych użytkownika}
 
@@ -350,11 +545,26 @@ dlatego ich przechowywanie wymaga najwyższego poziomu ochrony:
   przekazywanie sekretów w niechronionych plikach tekstowych czy logach systemowych.
 \end{itemize}
 
-\impl{W prototypie przyjęto konkretne parametry koperty: dla każdego klucza giełdowego
-generowany jest osobny klucz danych (DEK) w trybie AES-256-GCM, a klucz owijający
-(KEK) pozostaje w module KMS/HSM i nigdy nie trafia do aplikacji. Rotacja DEK nie
-wymaga zmiany klucza giełdowego; odszyfrowanie odbywa się wyłącznie w pamięci procesu
-handlowego, a w logach sekrety i nagłówki podpisu są maskowane.}
+\impl{Koperta ma następującą strukturę: dla każdego klucza giełdowego
+generowany jest osobny klucz danych (DEK) w trybie AES-256-GCM, a sekret szyfrowany jest
+tym kluczem z losowym 12-bajtowym wektorem inicjującym. DEK jest następnie owijany kluczem
+owijającym (KEK), również w trybie AES-GCM, ale z odrębnym wektorem inicjującym. Rekord w
+bazie zawiera więc wyłącznie cztery pola: wektor IV szyfrogramu, szyfrogram sekretu, wektor
+IV klucza owiniętego oraz owinięty DEK -- nigdy jawny klucz giełdowy ani jawny DEK.\par
+Rolę modułu KMS/HSM pełni nieeksportowalny klucz AES-GCM przeglądarki, który powstaje przy
+starcie strony i nie może zostać wyeksportowany przez kod aplikacji; ten sam interfejs
+obsługuje następnie AWS KMS lub HashiCorp Vault. Owijanie
+i odwijanie DEK odbywa się zatem poza zasięgiem kodu, a odszyfrowanie klucza giełdowego
+następuje wyłącznie w pamięci procesu handlowego na czas podpisania pojedynczego zlecenia
+-- po podpisaniu zmienna z kluczem jest zwalniana, a w dzienniku pojawia się jedynie
+informacja o długości odszyfrowanego klucza.\par
+Scenariusz ,,Kradzież bazy danych'' kopiuje cały stan serwera i wypisuje go na ekranie:
+widoczne są wyłącznie skrót hasła, skrót sekretu bota, szyfrogram klucza giełdowego oraz
+owinięty DEK. Próba odszyfrowania obcym kluczem kończy się niepowodzeniem, co potwierdza,
+że bez klucza głównego z modułu KMS/HSM wykradzione dane nie mają wartości. Rotacja DEK
+odbywa się bez udziału użytkownika i bez zmiany klucza giełdowego -- wystarczy ponownie
+zapisać ten sam sekret pod nowym DEK. Formę zapisu widać na rysunku~\ref{rys:sekrety}
+oraz w karcie ,,Klucz giełdowy'' panelu administratora (rysunek~\ref{rys:admin}).}
 
 % =====================================================================
 %  4. KONTROLA SESJI I TRANSAKCJI
@@ -386,10 +596,23 @@ procedurę:
   odświeżenia poświadczeń w tle. Jeśli użytkownik cofnie botowi dostęp, kanał komunikacyjny zostaje zerwany natychmiast -- bez czekania na wygaśnięcie sesji.
 \end{itemize}
 
-\impl{W prototypie kanał czasu rzeczywistego jest wyłącznie kanałem odczytu (notowania,
-potwierdzenia, heartbeat), a zlecenia przechodzą przez bramę REST podpisaną kluczem
-bota. Dzięki temu nawet przejęcie kanału nie pozwala ominąć limitów ani kontroli
-zakresów.}
+\impl{Połączenie czasu rzeczywistego nie przenosi tokenu w adresie URL ani w logach.
+Bot pobiera najpierw jednorazowy bilet sesyjny -- losowy identyfikator o długości 12
+bajtów, powiązany z \texttt{sid} i ważny 8 sekund (w projekcie kilkanaście sekund) --
+a następnie przedstawia go w handshake'cie. Bilet jest jednorazowy: drugie połączenie tym
+samym biletem jest odrzucane, podobnie jak bilet wygasły lub nieistniejący. Test
+,,Połącz biletem'' uruchomiony dwukrotnie pokazuje właśnie taką reakcję serwera.\par
+Kanał jest podtrzymywany komunikatami heartbeat co 5 sekund. Przed każdym uderzeniem
+sercem bot weryfikuje ważność swojego tokenu i w razie wygaśnięcia odświeża go po cichu,
+podpisanym żądaniem HMAC, bez zrywania połączenia; jeśli reautoryzacja się nie uda,
+kanał jest natychmiast zamykany. To samo dzieje się po cofnięciu botowi dostępu przez
+użytkownika oraz po użyciu wyłącznika awaryjnego -- połączenie jest zrywane, a nie tylko
+pozbawiane uprawnień.\par
+Kanał czasu rzeczywistego jest wyłącznie kanałem odczytu: przesyła notowania,
+potwierdzenia i sygnały heartbeat, natomiast zlecenia zawsze przechodzą przez bramę REST
+z podpisem klucza bota. Dzięki temu nawet przejęcie kanału nie pozwala ominąć limitów
+przepustowości ani kontroli zakresów, ponieważ kanał nie ma uprawnień do składania
+zleceń.}
 
 \subsection{Bezpieczniki transakcyjne (Safety Rails \& Kill Switch)}
 
@@ -409,12 +632,25 @@ architekturze wbudowano dwie niezależne warstwy ochrony kapitału, działające
   \end{itemize}
 \end{itemize}
 
-\impl{Wartości domyślne w prototypie: maksymalna pozycja 25\% kapitału, dzienny limit
-straty 3\%, tolerancja poślizgu 0,5\% oraz lista dozwolonych par handlowych
-(BTC/USDT, ETH/USDT, SOL/USDT) -- zlecenie na parze spoza listy jest odrzucane.
-Limity i przełączniki zakresów egzekwuje serwer, a każda zmiana trafia do dziennika
-audytu; kill switch unieważnia \texttt{sid} bota i anuluje jego zlecenia, natomiast
-sesja użytkownika pozostaje aktywna.}
+\impl{Domyślne wartości bezpieczników to: maksymalna pozycja 25\% kapitału,
+dzienny limit straty 3\% oraz tolerancja poślizgu 0,5\%. Wszystkie trzy progi są edytowalne
+w panelu i każda zmiana jest natychmiast brana pod uwagę przy kolejnych zleceniach. Lista
+dozwolonych par handlowych obejmuje BTC/USDT, ETH/USDT i SOL/USDT; zlecenie na parze spoza
+listy jest odrzucane jeszcze przed wysłaniem na giełdę.\par
+Kolejność kontroli jest stała: brama sprawdza token, zakres i podpis HMAC, a dopiero potem
+uruchamiane są bezpieczniki. Zlecenie, którego wartość przekracza ustawiony procent kapitału,
+jest odrzucane komunikatem o przekroczeniu limitu pozycji; zlecenie, którego cena odbiega od
+kursu rynkowego bardziej niż tolerancja poślizgu, jest odrzucane jako ochrona przed krachem
+płynności. Przekroczenie dziennego limitu straty zawiesza uprawnienia handlowe bota do końca
+doby i anuluje jego otwarte zlecenia -- stan ,,Handel: ZAWIESZONY (drawdown)'' jest widoczny
+w panelu laboratorium, a przycisk ,,Krach rynku $-20\%$'' pozwala ten scenariusz odtworzyć.\par
+Wyłącznik awaryjny unieważnia tokeny i klucze bota, zrywa jego kanał czasu rzeczywistego,
+anuluje wszystkie oczekujące zlecenia (z podaniem ich liczby) i zapisuje w dzienniku
+komunikat o unieważnieniu poświadczeń, natomiast sesja użytkownika pozostaje aktywna --
+użytkownik może natychmiast utworzyć nowego bota. Każde odrzucenie zlecenia przez
+bezpiecznik, każda zmiana progu i każdorazowe użycie wyłącznika trafia do dziennika audytu
+z czasem, treścią zdarzenia i kategorią. Scenariusze te odtwarza widok ,,Laboratorium''
+pokazany na rysunku~\ref{rys:lab}.}
 
 \subsection{Dziennik audytu decyzji bramy}
 
@@ -426,24 +662,29 @@ uruchomienie wyłącznika awaryjnego. Wpis zawiera czas, treść zdarzenia i kat
 (operacja poprawna, ostrzeżenie, błąd), ale nigdy nie zawiera sekretów, tokenów ani
 danych osobowych. Dziennik jest tylko do dopisywania -- aplikacja nie udostępnia
 operacji edycji ani usuwania wpisów, a w panelu administratora jest widoczny na żywo.
+Panel z tym dziennikiem pokazano na rysunku~\ref{rys:audyt}.
 
 % =====================================================================
-%  DODATEK A - MACIERZ ZGODNOSCI
+%  ROZDZIAL 5 -- MACIERZ ZGODNOSCI
 % =====================================================================
 \clearpage
-\section*{Dodatek A. Macierz zgodności implementacji z dokumentacją}
-\addcontentsline{toc}{section}{Dodatek A. Macierz zgodności implementacji z dokumentacją}
+\section{Macierz zgodności implementacji z dokumentacją}\label{sec:macierz}
 
-Dodatek nowy w wersji 3. Zestawia wszystkie wymagania z rozdziałów 1--4 dokumentacji
-z miejscami ich realizacji w prototypie (\texttt{login.html}, \texttt{index.html},
-\texttt{Prototyp\_autoryzacja.html}). Liczba wymagań: 41, w tym 26 zrealizowanych
-w interfejsie, 12 w prototypie kryptograficznym i 3 opisanych architektonicznie.
-Dodatkowo ujęto 3 rozszerzenia wykraczające poza dokumentację klienta
-(rozdz. 4.3). Ten sam zestaw jest
-dostępny w aplikacji w widoku ,,Zgodność z dokumentacją'' (44 wiersze).
+Rozdział zestawia wszystkie wymagania z rozdziałów 1--4 dokumentacji z miejscami ich
+realizacji w aplikacji (\texttt{login.html} oraz \texttt{index.html} z widokami
+,,Profil użytkownika'', ,,Panel administratora'' i ,,Laboratorium''). Liczba wymagań: 48,
+w tym 32 zrealizowanych w interfejsie, 13 w module kryptograficznym i 3 opisanych
+architektonicznie. Dodatkowo ujęto 3 rozszerzenia wykraczające poza dokumentację klienta
+(rozdz. 4.3). Macierz występuje wyłącznie w tej dokumentacji -- aplikacja nie zawiera
+widoku ,,Zgodność z dokumentacją'', więc zestawienia nie da się otworzyć na ekranie.
+Numeracja wymagań odpowiada numeracji podrozdziałów, w których zostały opisane; wymagania
+2.3.x dotyczą pierwszego logowania i rejestracji z punktu 2.3.
 
 \begingroup
+% 0.94 -> 0.90: przy 48 wierszach tabela konczyla sie rowno na dolnej krawedzi
+% strony, a legende statusow wypychalo na prawie pusta nastepna strone.
 \footnotesize
+\renewcommand{\arraystretch}{0.90}
 \setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{1.25cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{1.5cm}@{}}
 \caption{Macierz zgodności implementacji z wymaganiami dokumentacji}\label{tab:zgodnosc}\\
@@ -472,13 +713,21 @@ dostępny w aplikacji w widoku ,,Zgodność z dokumentacją'' (44 wiersze).
 1.2.8 & Ruch botów ograniczony do dozwolonych endpointów i metod & Panel administratora: brama API & ui\\
 \midrule
 2.1.1 & Logowanie przez OIDC / zewnętrznego dostawcę tożsamości & \texttt{login.html}: dostawca tożsamości & ui\\
-2.1.2 & Hasła hashowane funkcją odporną na GPU (Argon2id; demo: PBKDF2-SHA256 150k) & \texttt{login.html}: rejestracja, krok 2 & proto\\
-2.1.3 & MFA: TOTP -- 6-cyfrowy kod, 30 s, okno $\pm$30 s & \texttt{login.html}: logowanie i krok 3; laboratorium: panel 7 (e-mail z kodem) & ui\\
+2.1.2 & Hasła hashowane funkcją odporną na GPU (Argon2id; w aplikacji: PBKDF2-SHA256 150k) & \texttt{login.html}: rejestracja, krok 2 & proto\\
+2.1.3 & MFA: TOTP -- 6-cyfrowy kod, 30 s, okno $\pm$30 s & \texttt{login.html}: logowanie, krok 2 i rejestracja, krok 4; laboratorium: panel 7 (e-mail z kodem) & ui\\
 2.1.4 & Passkeys / klucze sprzętowe WebAuthn odporne na phishing & \texttt{login.html}: zakładka Passkey (ECDSA P-256) & proto\\
 \midrule
 2.2.1 & Access Token JWT RS256 z krótkim TTL (5--15 min) & Profil: sesja i tokeny & ui\\
 2.2.2 & Refresh Token HttpOnly + rotacja przy każdym użyciu & Profil: sesja i tokeny, ,,Rotuj tokeny'' & ui\\
 2.2.3 & Wykrywanie ponownego użycia refresh tokena i blokada rodziny tokenów & Profil: sesja i tokeny, ,,Atak: użyj starego RT'' & ui\\
+\midrule
+2.3.1 & Akceptacja regulaminu i polityki bezpieczeństwa wymuszona przed przejściem do kroku 2 & \texttt{login.html}: rejestracja, krok 1 & ui\\
+2.3.2 & Polityka hasła: min. 12 znaków, cztery klasy znaków, wskaźnik siły blokujący słabe hasło & \texttt{login.html}: rejestracja, krok 2 & ui\\
+2.3.3 & Unikalna sól 16 B i 150\,000 iteracji PBKDF2; hasło nigdy nie jest zapisywane jawnie & \texttt{login.html}: rejestracja, krok 2 & proto\\
+2.3.4 & Kod e-mail: 6 cyfr, ważny 10 minut, jednorazowy, trzy próby, nowa wiadomość unieważnia poprzedni kod & \texttt{login.html}: rejestracja, krok 3 & ui\\
+2.3.5 & Kody zapasowe jednorazowe; w magazynie wyłącznie skróty SHA-256 & \texttt{login.html}: rejestracja, krok 5 & ui\\
+2.3.6 & Świadome pominięcie 2FA z trwałym oznaczeniem stanu (,,2FA: nieaktywne'') & \texttt{login.html}: rejestracja, krok 4; profil: metoda logowania & ui\\
+2.3.7 & Blokada 30 s po trzech nieudanych próbach oraz limit 12 zapytań / 10 s na klucz & \texttt{login.html}: logowanie; panel administratora: brama API & ui\\
 \midrule
 3.1.1 & Zakres \texttt{read:market\_data} -- bot czyta dane rynkowe & Profil: uprawnienia bota & ui\\
 3.1.2 & Zakres \texttt{trade:execute\_orders} -- składanie zleceń & Profil: uprawnienia bota & ui\\
@@ -507,88 +756,449 @@ dostępny w aplikacji w widoku ,,Zgodność z dokumentacją'' (44 wiersze).
 \midrule
 4.3.1 & Dziennik audytu decyzji bramy -- rozszerzenie poza dokumentację klienta & Panel administratora: dziennik audytu & extra\\
 4.3.2 & Ekran logowania i rejestracji z MFA -- rozszerzenie poza dokumentację klienta & \texttt{login.html} & extra\\
-4.3.3 & Macierz zgodności z dokumentacją -- to zestawienie & Zgodność z dokumentacją & extra\\
+4.3.3 & Rejestracja z potwierdzeniem e-mail i możliwością pominięcia konfiguracji 2FA -- rozszerzenie poza dokumentację klienta & \texttt{login.html}: kroki 3 i 4 (,,Pomiń skanowanie'') & extra\\
 \end{longtable}
 
 \noindent\textbf{Legenda statusów:} \texttt{ui} -- działa w interfejsie;
-\texttt{proto} -- prototyp kryptograficzny (WebCrypto / laboratorium);
-\texttt{arch} -- architektura opisana, wdrożenie poza zakresem demonstracji;
+\texttt{proto} -- moduł kryptograficzny (WebCrypto / laboratorium);
+\texttt{arch} -- architektura opisana, wdrożenie poza zakresem aplikacji;
 \texttt{extra} -- element dodany ponad dokumentację.
 \endgroup
 
 % =====================================================================
-%  DODATEK B - WYKAZ ZMIAN
+%  ROZDZIAL 6 -- MAPA PRZEPLYWOW (rysunki 1--3)
 % =====================================================================
 \clearpage
-\section*{Dodatek B. Wykaz zmian względem wersji 2}
-\addcontentsline{toc}{section}{Dodatek B. Wykaz zmian względem wersji 2}
+\section{Mapa przepływów i kolejność wymiany pakietów}\label{sec:przeplywy}
 
-Dokument powstaje przez skopiowanie wersji 2 i zmodyfikowanie wyłącznie tych miejsc,
-które zmieniły się w projekcie. W treści każdy dodany akapit zaczyna się od wytłuszczonego
-słowa ,,Implementacja'', a Tabela 1 ma pod sobą przypis o wierszach 5--7.
+Rozdział zbiera w formie graficznej to, co w rozdziałach 1--4 opisano słownie: kto z kim
+rozmawia, jakie dane przekraczają kolejne warstwy i w którym momencie żądanie zostaje
+odrzucone. Oznaczenia i kolejność kroków odpowiadają kolejności kontroli z punktów
+,,Implementacja'' -- najpierw brama (A--D), potem serwer zarządzający (E--H), na końcu
+giełda.
 
-\begin{itemize}[itemsep=0.12em]
-\item \textbf{Strona tytułowa:} dodano wiersz ,,Wersja 3 -- zaktualizowana
-  o implementację prototypu''. Tytuł, autor, data i instytucja bez zmian.
+\noindent\emph{Zastrzeżenie o wierności rysunków.} Warstwy ,,brama sieciowa'' i
+,,serwer zarządzający'' oraz giełda są odwzorowane w jednym dokumencie HTML (funkcje
+\texttt{gate()}, \texttt{verifyPacket()}, \texttt{srvOrder()}, \texttt{fill()}), a rolę
+KMS/HSM pełni nieeksportowalny klucz WebCrypto. Rysunki pokazują docelowy podział na
+strefy i docelowy obieg pakietów; aplikacja realizuje tę samą kolejność kontroli, ale w
+jednym procesie.
 
-\item \textbf{Rozdział 1.2:} dopisano akapit o parametrach bramy: limit 12 zapytań na
-  10 sekund na klucz API, whitelista endpointów i metod, odpowiedź \texttt{429} z
-  nagłówkiem \texttt{Retry-After}.
+\subsection{Strefy zaufania i magistrala żądania}
 
-\item \textbf{Tabela 1:} pozostawiono cztery pierwotne zagrożenia i dodano trzy
-  wiersze z macierzy zagrożeń prototypu (kradzież tokena odświeżającego, przeciążenie
-  usługi, kradzież bazy); przypis pod tabelą wskazuje wiersze 5--7 jako nowe.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
 
-\item \textbf{Rozdział 2.1:} dodano akapit o realizacji w \texttt{login.html}: trzy
-  zakładki, rejestracja w pięciu krokach, polityka hasła, blokada po trzech próbach,
-  okno TOTP $-$30 s, 10 kodów zapasowych jako skróty SHA-256, passkey ECDSA P-256,
-  symulacja OIDC z PKCE/\texttt{state}/\texttt{nonce}, PBKDF2-SHA256 zamiast Argon2id;
-  dodano kartę ,,Kanał e-mail z kodem'' (panel 7): nadawca, odbiorca, kod, ważność 10 min.
+% ---- pasy stref ------------------------------------------------------
+\fill[zPubBg] (-7.6, 0.15) rectangle (7.6,-3.30);
+\draw[zPub]   (-7.6, 0.15) rectangle (7.6,-3.30);
+\node[anchor=north west,font=\scriptsize\bfseries,color=zPub]
+      at (-7.45,-0.05) {STREFA PUBLICZNA (niezaufana)};
 
-\item \textbf{Rozdział 2.2:} dopisano TTL tokena 10 minut, podpis RS256, rotację
-  i symulację ataku ponownego użycia refresh tokena, denylistę \texttt{sid} oraz
-  różnicę między \texttt{sessionStorage} a ciasteczkiem HttpOnly/Secure.
+\fill[zGwBg] (-7.6,-3.90) rectangle (7.6,-7.20);
+\draw[zGw]   (-7.6,-3.90) rectangle (7.6,-7.20);
+\node[anchor=north west,font=\scriptsize\bfseries,color=zGw]
+      at (-7.45,-4.00) {BRAMA SIECIOWA -- JEDYNY PUNKT WEJŚCIA};
 
-\item \textbf{Rozdział 3.1:} dodano informację o trzech przełącznikach zakresów, trwale
-  wyłączonym \texttt{funds:withdraw}, weryfikacji zakresów przy każdym żądaniu i wpisach
-  w dzienniku audytu.
+\fill[zInBg] (-7.6,-7.80) rectangle (7.6,-12.40);
+\draw[zIn]   (-7.6,-7.80) rectangle (7.6,-12.40);
+\node[anchor=north west,font=\scriptsize\bfseries,color=zIn]
+      at (-7.45,-7.90) {STREFA WEWNĘTRZNA};
 
-\item \textbf{Rozdział 3.2:} dopisano format \texttt{bk\_live\_\ldots}, skład podpisu
-  (metoda, ścieżka, treść, timestamp, nonce), okno 5 sekund, cache nonce 5 minut,
-  odpowiedź \texttt{401} przy powtórzeniu oraz przechowywanie sekretu wyłącznie jako skrót.
+\fill[zExBg] (-7.6,-13.00) rectangle (7.6,-14.60);
+\draw[zEx]   (-7.6,-13.00) rectangle (7.6,-14.60);
 
-\item \textbf{Rozdział 3.3:} dopisano parametry koperty: DEK AES-256-GCM dla każdego
-  klucza giełdowego, KEK w KMS/HSM, rotacja DEK bez zmiany klucza giełdowego,
-  odszyfrowanie tylko w RAM i maskowanie sekretów w logach.
+% ---- strefa publiczna ------------------------------------------------
+\node[akt=zPub,text width=4.7cm] (usr) at (-4.5,-1.75)
+ {{\bfseries CZŁOWIEK}\\[1pt]{\scriptsize \texttt{login.html}, \texttt{index.html}}\\[3pt]
+  {\scriptsize ma: hasło, TOTP, kody zapasowe}\\[1pt]
+  {\scriptsize \color{alert}NIE ma klucza giełdy}};
 
-\item \textbf{Rozdział 4.1:} dopisano, że kanał real-time jest tylko do odczytu,
-  a zlecenia przechodzą przez podpisaną bramę REST.
+\node[akt=zPub,text width=5.0cm] (bot) at (4.4,-1.75)
+ {{\bfseries BOT (proces 24/7)}\\[1pt]{\scriptsize \texttt{API\_KEY} + \texttt{API\_SECRET}}\\[3pt]
+  {\scriptsize \color{alert}NIE ma klucza giełdy}\\[1pt]
+  {\scriptsize \color{alert}ani prawa wypłat}};
 
-\item \textbf{Rozdział 4.2:} dopisano wartości domyślne limitów (25\% kapitału, 3\%,
-  0,5\%), listę dozwolonych par (BTC/USDT, ETH/USDT, SOL/USDT), egzekwowanie po stronie
-  serwera oraz unieważnienie \texttt{sid} przez kill switch.
+% ---- brama -----------------------------------------------------------
+\node[draw=zGw,fill=white,rounded corners=3pt,inner sep=5pt] (gw) at (0,-5.78)
+ {\begin{tabular}{@{}l@{\hspace{10mm}}l@{}}
+  \multicolumn{2}{@{}l}{\bfseries API GATEWAY -- cztery kontrole, zawsze w tej kolejności}\\[1pt]
+  {\scriptsize A\quad rate limit 12 żądań / 10 s} & {\scriptsize $\rightarrow$ \texttt{429} + \texttt{Retry-After}}\\
+  {\scriptsize B\quad JWT RS256: podpis, exp, sid na denyliscie} & {\scriptsize $\rightarrow$ \texttt{401}}\\
+  {\scriptsize C\quad zakres (\texttt{scope}) wymagany przez operację} & {\scriptsize $\rightarrow$ \texttt{403}}\\
+  {\scriptsize D\quad whitelista endpointów i metod} & {\scriptsize $\rightarrow$ \texttt{404}}
+ \end{tabular}};
 
-\item \textbf{Rozdział 4.3 (nowy):} ,,Dziennik audytu decyzji bramy'' -- zakres wpisów,
-  kategorie zdarzeń, brak sekretów i danych osobowych, tryb tylko do dopisywania.
+% ---- strefa wewnetrzna ----------------------------------------------
+\node[akt=zIn,text width=3.3cm] (srv) at (-5.50,-9.55)
+ {{\bfseries SERWER}\\[1pt]{\bfseries ZARZĄDZAJĄCY}\\[3pt]
+  {\scriptsize HMAC, ts 5 s, nonce}\\[1pt]{\scriptsize safety rails}};
+\node[akt=zIn,text width=2.6cm] (oidc) at (-2.00,-9.55)
+ {{\bfseries MODUŁ OIDC}\\[3pt]{\scriptsize hasło, TOTP}\\[1pt]{\scriptsize JWT, refresh}};
+\node[akt=zIn,text width=2.5cm] (baza) at (1.20,-9.55)
+ {{\bfseries BAZA}\\[3pt]{\scriptsize skróty, koperty}\\[1pt]{\scriptsize sid, rodziny RT}};
+\node[akt=zIn,text width=2.6cm] (kms) at (4.60,-9.55)
+ {{\bfseries KMS/HSM}\\[3pt]{\scriptsize KEK}\\[1pt]{\scriptsize unwrap DEK}};
+\node[akt=zIn,text width=7.4cm] (aud) at (-0.20,-11.35)
+ {{\bfseries DZIENNIK AUDYTU}\\[3pt]
+  {\scriptsize czas, treść zdarzenia, kategoria -- bez danych poufnych}};
 
-\item \textbf{Dodatek A (nowy):} macierz zgodności: 41 wymagań z rozdziałów 1--4
-  (26 \texttt{ui}, 12 \texttt{proto}, 3 \texttt{arch}) oraz 3 rozszerzenia poza
-  dokumentację klienta (\texttt{extra}); widok ,,Zgodność z dokumentacją''.
+% ---- strefa zewnetrzna ----------------------------------------------
+\node[akt=zEx,text width=8.8cm] (exc) at (0,-13.85)
+ {{\bfseries STREFA ZEWNĘTRZNA: GIEŁDA (Binance / Kraken)}\\[3pt]
+  {\scriptsize klucz giełdowy bez prawa wypłat}};
 
-\item \textbf{Pliki prototypu objęte dokumentacją:} \texttt{login.html} (logowanie,
-  rejestracja w pięciu krokach, TOTP, passkey, OIDC, tryb demo), \texttt{index.html}
-  (widoki: profil użytkownika, panel administratora, zgodność z dokumentacją,
-  laboratorium; brama sesji i wylogowanie) oraz \texttt{Prototyp\_autoryzacja.html}
-  osadzany w widoku laboratorium (7 paneli).
-\end{itemize}
+% ---- krawedzie -------------------------------------------------------
+\draw[dane] (usr.south) |- (-1.60,-3.90);
+\node[font=\scriptsize,anchor=north west,align=left] at (-4.35,-2.58)
+ {(1) HTTPS, TLS 1.3 + pinning:\\hasło, kod TOTP, ciasteczko RT};
 
-\noindent\textbf{Bez zmian pozostały:} tytuł i metadane strony tytułowej, wstęp rozdziału 1,
-rozdział 1.1, wstępy rozdziałów 2, 3 i 4, treść rozdziałów 2.1--4.2 poza dopisanymi
-akapitami oraz cztery pierwotne wiersze Tabeli 1.
+\draw[dane] (bot.south) |- (1.60,-3.90);
+\node[font=\scriptsize,anchor=north east,align=right] at (4.35,-2.58)
+ {(1) HTTPS + podpis HMAC:\\klucz, ts, nonce, akcja};
 
-\noindent\textbf{Uwaga techniczna:} akapity dodane w wersji 3 są czarne, mają ten sam
-krój co tekst pierwotny i zaczynają się od słowa ,,Implementacja''. Dokument kompiluje
-się w Overleafie pdfLaTeX-em i nie wymaga żadnych plików zewnętrznych.
+\draw[mtls] (gw.south) -- (0,-7.80);
+\node[font=\scriptsize,anchor=south west] at (0.20,-7.74)
+ {(2) mTLS x.509 (gw-01 $\leftrightarrow$ auth-02 / risk-03)};
+
+\draw[ctrl,<->] (srv.east) -- (oidc.west);
+\draw[ctrl,<->] (oidc.east) -- (baza.west);
+\draw[ctrl,<->] (baza.east) -- (kms.west);
+
+\draw[aud] (srv.south) |- (aud.west);
+
+\draw[dane,<->] (0,-12.40) -- (0,-13.00);
+\node[font=\scriptsize,anchor=south east] at (-0.20,-12.95)
+ {(3) zlecenie kluczem giełdy $\downarrow$ / fill $\uparrow$};
+
+\end{tikzpicture}
+
+{\scriptsize
+\tikz[baseline=-0.6ex]\draw[dane](0,0)--(0.75,0);\ dane (żądanie, sekret)
+\quad
+\tikz[baseline=-0.6ex]\draw[ctrl](0,0)--(0.75,0);\ kontrola / odpowiedź
+\quad
+\tikz[baseline=-0.6ex]\draw[aud](0,0)--(0.75,0);\ zapis audytu
+\quad
+\tikz[baseline=-0.6ex]\draw[mtls](0,0)--(0.75,0);\ granica stref (mTLS)\par}
+
+\caption[Strefy zaufania i jedyna dozwolona droga żądania]{Strefy zaufania i jedyna
+dozwolona droga żądania. Brama wykonuje kontrole A--D
+przed strefą wewnętrzną, serwer zarządzający -- kontrole E--H oraz bezpieczniki
+transakcyjne, a giełda przyjmuje wyłącznie zlecenia podpisane własnym kluczem.}
+\label{rys:strefy}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Rysunek~\ref{rys:strefy} pokazuje, że między strefą
+publiczną a strefą wewnętrzną istnieje dokładnie jedno przejście -- brama sieciowa -- i że
+żadna strzałka tego punktu nie omija. Kontrole A--D są wykonywane na każdym żądaniu
+i zawsze w tej samej kolejności, więc żądanie odrzucone przez limit przepustowości (A)
+nigdy nie dotrze do weryfikacji tokenu (B), a żądanie z nieaktualnym tokenem nie zajmuje
+czasu warstwie aplikacji. Strefa wewnętrzna nie ma połączenia z Internetem: serwer
+zarządzający korzysta z modułu OIDC, bazy i KMS/HSM, ale klucz główny (KEK) nigdy jej nie
+opuszcza, a odszyfrowanie koperty odbywa się wyłącznie w pamięci procesu. Kolor czerwony
+oznacza uprawnienie, którego dany podmiot nie otrzymuje w żadnym scenariuszu: klient nie
+zna klucza giełdy, a bot nie ma prawa wypłat -- nawet po przejęciu klucza giełdowego
+giełda odrzuci operację wypłaty.
+
+\subsection{Sekwencja jednego zlecenia bota}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+
+% ---- uczestnicy i linie zycia ---------------------------------------
+\foreach \x/\n in {-6.6/BOT,-3.3/BRAMA,0/SERWER,3.3/{KMS/HSM},6.6/GIEŁDA}{%
+  \node[draw=black!45,fill=white,rounded corners=2pt,minimum width=2.7cm,
+        minimum height=0.66cm,font=\scriptsize\bfseries] at (\x,0.33) {\n};
+  \draw[black!35,dashed] (\x,-0.02) -- (\x,-11.30);
+}
+
+% ---- 1: zlecenie z bota ---------------------------------------------
+\draw[dane] (-6.6,-1.00) -- node[above,font=\scriptsize] {POST /orders + HMAC}
+                          (-3.3,-1.00);
+
+% ---- 2: kontrole bramy (petla na sobie) -----------------------------
+\draw[ctrl] (-3.22,-1.80) -- ++(0.35,0) -- ++(0,-0.45) -- ++(-0.35,0);
+\node[font=\scriptsize,anchor=south west] at (-2.85,-1.74) {A--D kontrole bramy};
+
+% ---- 3: przekazanie do strefy wewnetrznej ---------------------------
+\draw[mtls] (-3.3,-2.90) -- node[above,font=\scriptsize] {to samo żądanie}
+                             (0,-2.90);
+
+% ---- 4-5: sekret HMAC z KMS ----------------------------------------
+\draw[dane]  (0,-3.80) -- node[above,font=\scriptsize] {unwrap sekretu HMAC} (3.3,-3.80);
+\draw[ctrl]  (3.3,-4.50) -- node[above,font=\scriptsize] {klucz tylko w RAM}   (0,-4.50);
+
+% ---- 6-7: weryfikacja podpisu i bezpieczniki -----------------------
+\draw[ctrl] (0.08,-5.40) -- ++(0.35,0) -- ++(0,-0.45) -- ++(-0.35,0);
+\node[font=\scriptsize,anchor=south west] at (0.45,-5.34) {E--G podpis i nonce};
+\draw[ctrl] (0.08,-6.30) -- ++(0.35,0) -- ++(0,-0.45) -- ++(-0.35,0);
+\node[font=\scriptsize,anchor=south west] at (0.45,-6.24) {H safety rails};
+
+% ---- 8-9: zlecenie do gieldy i odpowiedz ---------------------------
+\draw[dane] (0,-7.40) -- node[above,font=\scriptsize] {zlecenie kluczem giełdy} (6.6,-7.40);
+\draw[ctrl] (6.6,-8.20) -- node[above,font=\scriptsize] {fill / odrzucenie}      (0,-8.20);
+
+% ---- 10-11: odpowiedz do klienta -----------------------------------
+\draw[ctrl] (0,-9.00) -- node[above,font=\scriptsize] {wynik + wpis audytu} (-3.3,-9.00);
+\draw[ctrl] (-3.3,-9.70) -- node[above,font=\scriptsize] {\texttt{200} / \texttt{4xx}}
+                              (-6.6,-9.70);
+
+% ---- dziennik audytu ------------------------------------------------
+\node[draw=zIn,fill=zInBg,rounded corners=2pt,font=\scriptsize,align=left,
+      text width=13.2cm,anchor=north west,inner sep=4pt] at (-7.15,-10.35)
+ {DZIENNIK AUDYTU: każda decyzja (A--H oraz wynik giełdy) zapisywana jako czas,
+  treść zdarzenia i kategoria -- bez danych poufnych, bez tokenów i bez sekretów.};
+
+\end{tikzpicture}
+
+{\scriptsize
+\tikz[baseline=-0.6ex]\draw[dane](0,0)--(0.75,0);\ żądanie lub sekret
+\quad
+\tikz[baseline=-0.6ex]\draw[ctrl](0,0)--(0.75,0);\ kontrola, odpowiedź, zapis audytu
+\quad
+\tikz[baseline=-0.6ex]\draw[mtls](0,0)--(0.75,0);\ przejście granicy stref (mTLS)\par}
+
+\caption[Sekwencja jednego zlecenia bota]{Sekwencja jednego zlecenia: od podpisu
+w bocie, przez cztery kontrole bramy i pięć kontroli serwera, do zlecenia podpisanego
+kluczem giełdy i odpowiedzi zwrotnej.}
+\label{rys:sekwencja}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Rysunek~\ref{rys:sekwencja} pokazuje, że zlecenie
+przechodzi przez wszystkie warstwy po kolei i że na każdym etapie może zostać zatrzymane:
+brama kończy wymianę odpowiedzią \texttt{429}, \texttt{401}, \texttt{403} albo
+\texttt{404}, zanim żądanie dotknie strefy wewnętrznej, a serwer odrzuca żądanie
+z niepoprawnym podpisem HMAC, nieświeżym znacznikiem czasu lub powtórzonym nonce.
+Sekret HMAC jest odszyfrowywany w KMS/HSM tylko na czas porównania i wraca do procesu
+wyłącznie jako klucz w pamięci RAM -- nigdy nie trafia do logów ani do bazy. Po kontroli
+podpisu serwer sprawdza bezpieczniki transakcyjne (limit pozycji, dzienny drawdown,
+tolerancję poślizgu, listę par), a dopiero potem podpisuje zlecenie kluczem giełdowym,
+którego bot nie zna. Odpowiedź giełdy wraca tą samą drogą, a każda decyzja -- także
+odrzucenie -- zostaje zapisana w dzienniku audytu.
+
+\subsection{Sekrety w spoczynku -- co leży na dysku, a co nie}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+
+% ---- przegladarka ----------------------------------------------------
+\node[akt=zPub,text width=4.6cm,anchor=north] (brw) at (-4.6,-0.10)
+ {{\bfseries PRZEGLĄDARKA (klient)}\\[3pt]
+  {\scriptsize AT: JWT w pamięci karty}\\[1pt]
+  {\scriptsize RT: ciasteczko HttpOnly + Secure}\\[1pt]
+  {\scriptsize sekret TOTP: telefon użytkownika}};
+
+% ---- KMS/HSM ---------------------------------------------------------
+\node[akt=zIn,text width=4.2cm,anchor=north] (kms) at (4.6,-0.10)
+ {{\bfseries KMS/HSM}\\[3pt]
+  {\scriptsize KEK nieeksportowalny}\\[1pt]
+  {\scriptsize unwrap wyłącznie w RAM}\\[1pt]
+  {\scriptsize \color{alert}nigdy nie opuszcza strefy}};
+
+% ---- baza danych -----------------------------------------------------
+\node[draw=zIn,fill=zInBg,rounded corners=3pt,inner sep=5pt,anchor=north] (db) at (0,-3.40)
+ {\begin{tabular}{@{}l@{\hspace{7mm}}l@{}}
+  \multicolumn{2}{@{}l}{\bfseries BAZA DANYCH -- co fizycznie leży na dysku}\\[1pt]
+  {\scriptsize hasło} & {\scriptsize PBKDF2-SHA256 (150 tys. iteracji) + sól}\\
+  {\scriptsize sekret HMAC bota} & {\scriptsize skrót SHA-256 + koperta AES-256-GCM}\\
+  {\scriptsize klucz giełdowy} & {\scriptsize koperta AES-256-GCM (DEK + KEK)}\\
+  {\scriptsize kody zapasowe} & {\scriptsize wyłącznie SHA-256}\\
+  {\scriptsize sesje} & {\scriptsize identyfikator sid, rodziny refresh tokenów}
+ \end{tabular}};
+
+% ---- atakujacy -------------------------------------------------------
+\node[draw=alert,fill=white,rounded corners=2pt,text width=4.4cm,align=center,
+      inner sep=4pt,anchor=north] (att) at (0,-7.40)
+ {{\bfseries\color{alert}ATAKUJĄCY}\\[3pt]{\scriptsize kopia bazy (dump SQL)}};
+
+% ---- krawedzie -------------------------------------------------------
+\draw[dane] (brw.south) -- ($(db.north)+(-2.40,0)$);
+\node[font=\scriptsize,anchor=east] at (-3.90,-2.55) {hasło, kod TOTP};
+
+\draw[mtls,<->] (kms.south) -- ($(db.north)+(2.40,0)$);
+\node[font=\scriptsize,anchor=west] at (3.65,-2.55) {DEK w kopercie};
+
+\draw[uj] (att.north) -- (db.south);
+\node[font=\scriptsize,anchor=west,align=left] at (0.25,-6.90)
+ {kopia bazy: szyfrogramy, skróty, sól};
+
+% ---- wniosek ---------------------------------------------------------
+\node[font=\scriptsize\color{alert},text width=13.6cm,align=center,anchor=north]
+      at (0,-8.90)
+ {Bez klucza KEK z KMS/HSM kopia bazy nie ujawnia ani klucza giełdowego,
+  ani sekretu HMAC bota -- atakujący otrzymuje szyfrogramy i skróty, których nie
+  da się odwrócić. Dlatego kradzież bazy nie prowadzi do wypłaty środków.};
+
+\end{tikzpicture}
+
+\caption[Sekrety w spoczynku]{Sekrety w spoczynku: artefakty trzymane przez klienta,
+w bazie i w KMS/HSM wraz z formą, w jakiej faktycznie występują. W bazie nie ma ani
+jednego sekretu w jawnej postaci -- hasło i kody zapasowe to skróty, a sekret bota
+i klucz giełdowy leżą w kopertach AES-256-GCM.}
+\label{rys:sekrety}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Rysunek~\ref{rys:sekrety} zestawia miejsca, w których
+w systemie występują sekrety, i pokazuje, że są one rozdzielone między trzy niezależne
+ośrodki. Przeglądarka trzyma tylko materiał krótkotrwały: token dostępu w pamięci karty,
+token odświeżania w ciasteczku \texttt{HttpOnly + Secure} oraz -- po stronie telefonu --
+sekret TOTP, którego serwer nie zna w jawnej postaci. Baza przechowuje wyłącznie skróty
+(haseł, kodów zapasowych, sekretu HMAC) i koperty szyfrogramów, natomiast klucz główny
+(KEK) pozostaje w KMS/HSM i nigdy nie opuszcza strefy wewnętrznej. Konsekwencja jest
+praktyczna: nawet pełna kopia bazy -- scenariusz oznaczony kolorem czerwonym -- daje
+atakującemu szyfrogramy, skróty i sól, ale nie daje ani klucza giełdowego, ani sekretu
+bota, więc nie pozwala podpisać zlecenia w imieniu użytkownika.
+
+% =====================================================================
+%  ROZDZIAL 7 -- INTERFEJS APLIKACJI (ZRZUTY EKRANU)
+% =====================================================================
+\clearpage
+\section{Interfejs aplikacji -- zrzuty ekranu}\label{sec:interfejs}
+
+Rozdział zawiera zrzuty ekranu z działającej aplikacji. Kolejność odpowiada drodze
+użytkownika przez system: logowanie i rejestracja, panel użytkownika, panel administratora,
+laboratorium kryptograficzne oraz zestawienie modułów. Odsyłacze do poszczególnych
+rysunków znajdują się w punktach ,,Implementacja'' rozdziałów 1--4. Zrzuty są pomniejszone
+do szerokości kolumny tekstu; pełną rozdzielczość zachowują pliki
+\texttt{Screenshot\_1.png}--\texttt{Screenshot\_6.png} dołączone do dokumentacji.
+
+\subsection{Logowanie i rejestracja}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Screenshot_1.png}
+\caption[Ekran logowania]{Ekran logowania (\texttt{login.html}): hasło, kod TOTP,
+opcja ,,Zapamiętaj to urządzenie'' oraz dwie alternatywne ścieżki -- dostawca tożsamości
+(OIDC) i Passkey.}
+\label{rys:login}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Ekran logowania jest jedynym punktem wejścia do panelu i
+od razu pokazuje, jakie mechanizmy za nim stoją. Lewa kolumna wypisuje cztery właściwości
+systemu: MFA złożone z TOTP i passkeys, dziesięciominutowe tokeny z rotacją i wykrywaniem
+kradzieży, bota bez prawa wypłat oraz wyłącznik awaryjny unieważniający klucze w sekundę.
+Prawa kolumna zawiera trzy zakładki -- ,,Logowanie'', ,,Rejestracja'' i ,,Passkey''.
+Formularz wymaga adresu e-mail, hasła i sześciocyfrowego kodu TOTP; pod przyciskiem głównym
+znajdują się dwie alternatywne ścieżki: ,,Dostawca tożsamości (OIDC)'' oraz ,,Passkey''.
+Sposób organizacji rejestracji (sześć kroków z pominięciem konfiguracji drugiego czynnika)
+opisano w punkcie ,,Implementacja'' podrozdziału 2.1.
+
+\subsection{Profil użytkownika -- sesje, tokeny i uprawnienia bota}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Screenshot_2.png}
+\caption[Profil użytkownika]{Profil użytkownika (\texttt{index.html}): sesje i tokeny z
+licznikiem czasu życia, bezpieczeństwo konta, aktywne sesje, uprawnienia bota, twarde
+limity ochronne, dozwolone pary handlowe oraz wyłącznik awaryjny.}
+\label{rys:profil}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Widok profilu jest miejscem, w którym użytkownik sprawuje
+kontrolę nad botem, i dlatego zestawiono na nim wszystkie elementy z rozdziałów 2--4.
+Karta ,,Sesje i tokeny'' pokazuje access token z odliczanym czasem życia (TTL), refresh
+token w postaci zamaskowanej z informacją o rotacji oraz identyfikator sesji \texttt{sid}
+sprawdzany przy każdym żądaniu; przyciski ,,Rotuj tokeny'', ,,Atak: użyj starego RT'' i
+,,Wyloguj ze wszystkich'' pozwalają przećwiczyć rotację i wykrycie ponownego użycia.
+Karta ,,Uprawnienia bota'' zawiera trzy aktywne przełączniki zakresów handlowych oraz
+pozycję \texttt{funds:withdraw} widoczną na liście, ale zablokowaną na stałe -- to ta sama
+zasada minimalnych przywilejów, którą opisuje podrozdział 3.1. Karta ,,Twarde limity
+ochronne'' pokazuje progi 25\,\% kapitału, 3\,\% dziennej straty i 0,5\,\% poślizgu, a
+karta ,,Dozwolone pary handlowe'' -- pary BTC/USDT i ETH/USDT. Decyzję o natychmiastowym
+zatrzymaniu bota podejmuje przycisk ,,ZATRZYMAJ BOTA TERAZ'' w dolnej karcie; po jego użyciu
+unieważniane są tokeny i klucze bota, a sesja użytkownika pozostaje aktywna.
+
+\subsection{Panel administratora -- strefy zaufania i brama API}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Screenshot_3.png}
+\caption[Panel administratora: strefy zaufania]{Panel administratora
+(\texttt{index.html\#admin}): schemat stref zaufania z bramą API, karta kontroli na wejściu,
+karta poświadczeń bota (API\_KEY, API\_SECRET, podpis HMAC, nonce) oraz karta klucza
+giełdowego z podziałem na DEK, KEK i KMS/HSM.}
+\label{rys:admin}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Górna część panelu administratora odwzorowuje architekturę
+z rozdziału 1: cztery pasy stref zaufania (publiczna, brama sieciowa, wewnętrzna,
+zewnętrzna) z wypisanymi kontrolami na granicach -- TLS 1.3 z przypięciem certyfikatu,
+limit przepustowości, denylist sesji oraz weryfikacja JWT i zakresów. Pod schematem leżą
+trzy karty źródłowe. ,,Kontrola na wejściu'' wylicza pięć kontroli bramy wraz ze stanem
+każdej z nich. ,,Poświadczenia bota'' pokazuje identyfikator \texttt{API\_KEY}, zamaskowany
+\texttt{API\_SECRET}, wymagany podpis HMAC-SHA256 obejmujący metodę, ścieżkę, treść żądania,
+timestamp i nonce, okno czasowe 5 sekund oraz zakres klucza ograniczony do handlu -- bez
+prawa wypłat. ,,Klucz giełdowy'' pokazuje podział odpowiedzialności: DEK szyfruje sekret,
+KEK pozostaje w module KMS/HSM, a odszyfrowanie odbywa się wyłącznie w pamięci RAM procesu
+handlowego. Ten sam ekran jest odsyłaczem dla punktów ,,Implementacja'' podrozdziałów 1.2,
+3.2 i 3.3.
+
+\subsection{Panel administratora -- zagrożenia, konfiguracja i audyt}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Screenshot_4.png}
+\caption[Panel administratora: zagrożenia i audyt]{Panel administratora, ciąg dalszy:
+zestawienie zagrożeń i mechanizmów obrony, konfiguracja egzekwowana przez serwer, cykl
+życia sesji w pięciu krokach oraz dziennik audytu widoczny na żywo.}
+\label{rys:audyt}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Druga część panelu zestawia w jednym miejscu to, co
+rozdziały 1--4 opisują osobno. Tabela ,,Zagrożenia i mechanizmy obrony'' przypisuje każdemu
+atakowi konkretny mechanizm: powtórzeniu żądania -- nonce i okno czasowe, atakowi
+,,man-in-the-middle'' -- TLS 1.3 z przypięciem certyfikatu, kradzieży kluczy bota --
+szyfrowanie kopertowe i brak prawa wypłat. Tabela ,,Aktualna konfiguracja egzekwowana przez
+serwer'' pokazuje wartości, których nie da się zmienić z poziomu przeglądarki: zestaw
+zakresów, limity 25\,\%/3\,\%/0,5\,\%, dozwolone pary oraz czas życia tokenu. Pasek ,,Cykl
+życia sesji'' streszcza drogę od logowania do denylisty. Na dole znajduje się dziennik
+audytu widoczny na żywo -- ten sam, który czyta użytkownik -- z wpisami o odrzuceniu żądania
+\texttt{funds:withdraw} (odpowiedź \texttt{403}), odrzuceniu powtórzonego nonce oraz
+rotacji refresh tokena; dziennik nie zawiera sekretów ani danych osobowych.
+
+\subsection{Laboratorium kryptograficzne}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Screenshot_5.png}
+\caption[Laboratorium kryptograficzne]{Widok ,,Laboratorium'' (\texttt{index.html\#lab}):
+siedem paneli odwzorowujących kolejne mechanizmy -- logowanie z drugim czynnikiem,
+delegację zakresów, podpis HMAC, bezpieczniki transakcyjne, kanał czasu rzeczywistego,
+bramę sieciową i kanał e-mail -- wraz z dziennikiem zdarzeń.}
+\label{rys:lab}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Laboratorium jest widokiem ćwiczeniowym: każdy panel
+odpowiada jednemu mechanizmowi z rozdziałów 2--4 i pozwala go uruchomić pojedynczym
+przyciskiem. Panel 1 prowadzi logowanie z hasłem i kodem TOTP oraz pokazuje stan tokenów,
+panel 2 -- zaznaczanie zakresów delegowanych botowi, panel 3 -- podpis HMAC wraz z trzema
+testami ataku (powtórzenie pakietu, zmiana ceny, pakiet sprzed 30 sekund), panel 4 --
+progi bezpieczników i symulację krachu rynkowego, panel 5 -- jednorazowy bilet i puls
+kanału czasu rzeczywistego, panel 6 -- mTLS, limit przepustowości i endpointy spoza
+whitelisty, panel 7 -- kanał kodów jednorazowych e-mailem. Przyciski ,,Przewiń zegar
++11 min'', ,,Atak: użyj starego RT'' i ,,Kradzież bazy danych'' odtwarzają scenariusze
+opisane w rozdziałach 2--4, a dziennik na dole zapisuje każdą decyzję bramy z czasem,
+treścią i kategorią.
+
+\subsection{Zestawienie modułów systemu}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Screenshot_6.png}
+\caption[Moduły systemu]{Zestawienie ,,Moduły systemu'': dziesięć kafli nazywających
+obszary odpowiedzialności aplikacji wraz z jednym zdaniem opisu każdego z nich.}
+\label{rys:moduly}
+\end{figure}
+
+\noindent\textbf{Opis rysunku.} Kafle ,,Moduły systemu'' pełnią rolę spisu funkcji
+aplikacji: model zaufania, brama i mTLS, logowanie i MFA, cykl życia tokenów, RBAC i
+zakresy, podpis HMAC, klucze giełdowe, kanał czasu rzeczywistego, bezpieczniki z
+wyłącznikiem awaryjnym oraz dziennik audytu. Zestawienie pozwala sprawdzić w jednym rzucie
+oka, że każdy element architektury z rozdziałów 1--4 ma w aplikacji swoje odpowiedniki --
+od podziału na strefy zaufania, przez kryptografię poświadczeń, po audyt decyzji bramy.
 
 \end{document}
-

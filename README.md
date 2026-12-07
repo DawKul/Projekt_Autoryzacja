@@ -10,7 +10,20 @@ Wszystko działa lokalnie w przeglądarce (WebCrypto) — bez serwera, bez zale�
 | `index.html` | Panel zalogowanego użytkownika: sesja, stan MFA, bot, giełda, dziennik zdarzeń |
 | `login.html` | Rejestracja w 6 krokach (dane, hasło, e-mail, aplikacja 2FA/TOTP, podsumowanie) + logowanie |
 | `Prototyp_autoryzacja.html` | Prototyp techniczny: 7 kart scenariuszy (atak → obrona) + dziennik zdarzeń |
-| `Projekt_autoryzacja_klienta3.tex` / `.pdf` | Dokumentacja projektowa (LaTeX + PDF) |
+| `Projekt_autoryzacja_klienta3.tex` / `.pdf` | Dokumentacja projektowa (LaTeX + PDF, 23 strony) |
+| `SCIAGA.md` | Jednostronicowa ściąga: najważniejsze elementy systemu i sposób, w jaki na siebie oddziałują |
+
+## Dokumentacja w skrócie
+
+| Rozdział | Treść |
+|---|---|
+| 1 | model zaufania, topologia sieci, tabela zagrożeń i obron |
+| 2 | uwierzytelnianie: logowanie, cykl tokenów, pierwsza wizyta nowego użytkownika (6 kroków) |
+| 3 | autoryzacja bota: RBAC/scopes, podpis HMAC, envelope encryption kluczy giełdowych |
+| 4 | kanał real-time, bezpieczniki i kill switch, dziennik audytu |
+| 5 | macierz zgodności implementacji z dokumentacją (48 wymagań) |
+| 6 | mapa przepływów: strefy zaufania, sekwencja zlecenia, sekrety w spoczynku |
+| 7 | interfejs aplikacji — zrzuty ekranu |
 
 ## Uruchomienie
 
@@ -34,3 +47,6 @@ współczesna przeglądarka).
 
 - Argon2id nie jest dostępny w WebCrypto, więc w prototypie hasło chroni PBKDF2-SHA256 (w produkcji: Argon2id).
 - Kod źródłowy jest celowo w jednym pliku na widok, żeby prototyp dało się otworzyć bez serwera.
+- `Projekt_autoryzacja_klienta3.tex` wstawia zrzuty `Screenshot_1.png` … `Screenshot_6.png`, których celowo nie ma
+  w repozytorium (rozdział 7 zawiera je już w PDF-ie). Bez tych plików obok `.tex` PDF-a nie da się przebudować —
+  sam gotowy `Projekt_autoryzacja_klienta3.pdf` jest w repo.
