@@ -17,6 +17,12 @@
 %  (TikZ), 7 - zrzuty ekranu aplikacji. Dzieki temu maja numery w spisie
 %  tresci i mozna sie do nich odwolywac tak samo jak do rozdzialow 1-4.
 %
+%  W punktach "Implementacja" (rozdz. 1-4) oraz w punkcie 4.3 wstawiono
+%  listingi (pakiet listings, styl "kod") z rzeczywistymi fragmentami trzech
+%  plikow aplikacji. Kazdy listing ma numer "Kod N", pozycje w spisie kodow
+%  zrodlowych oraz akapit "Co robi ten kod", ktory objasnia dzialanie
+%  kolejnych wierszy i wiaze je z opisem danego podrozdzialu.
+%
 %  Kompilacja: pdfLaTeX, dwa przebiegi (spisy tresci/rysunkow i \ref).
 %  Wymagane sa pliki Screenshot_1.png ... Screenshot_6.png lezace obok
 %  pliku .tex.
@@ -64,6 +70,84 @@
   aud/.style={->,dotted,line width=0.9pt},
   mtls/.style={->,double,double distance=1.1pt},
   uj/.style={->,dashed,color=alert}}
+
+% --- kod zrodlowy implementacji (pakiet listings) -----------------------
+% Listingi pokazuja fragmenty trzech plikow aplikacji (login.html,
+% index.html, Prototyp_autoryzacja.html) w tych punktach, w ktorych dokument
+% opisuje dany mechanizm. Zachowano nazwy funkcji, komunikaty i kolejnosc
+% instrukcji; bardzo dlugie wiersze zrodla podzielono, zeby zmiescily sie na
+% szerokosci strony, a symbole z komunikatow (emoji) pominieto -- nie maja
+% odpowiednikow w czcionce dokumentu. Numeracja ,,Kod 1, Kod 2, ...'' jest
+% niezalezna od numeracji rozdzialow, wiec w tresci odwolujemy sie do niej
+% przez \ref (etykiety kod:...).
+%
+% Pakiet float daje opcje [H]: listing jest umieszczany dokladnie w miejscu
+% wywolania i -- co wazne -- nie jest lamany przez granice strony. Bez tego
+% lamanie listingu razem z tabela ,,literate'' (patrz nizej) konczy sie
+% bledem ,,Argument of ... has an extra }''.
+\usepackage{float}
+\usepackage{listings}
+\renewcommand{\lstlistingname}{Kod}
+\renewcommand{\lstlistlistingname}{Spis kodów źródłowych}
+\definecolor{kodTlo}{HTML}{F6F8FB}
+\definecolor{kodRama}{HTML}{C6D0DE}
+\definecolor{kodNum}{HTML}{8A94A6}
+\definecolor{kodSlowo}{HTML}{1F3A68}
+\definecolor{kodTekst}{HTML}{2F7A6B}
+\definecolor{kodKoment}{HTML}{7B8698}
+
+% Jezyk: JavaScript uzywany w aplikacji (bez modulow, bez JSX). Slowa
+% kluczowe wystarczaja do czytelnego podswietlenia; szablony `...` sa
+% traktowane jak napisy, dlatego ${...} nie jest rozbijane na tokeny.
+\lstdefinelanguage{jsbot}{
+  morekeywords={async,await,function,const,let,var,return,if,else,for,of,in,
+                new,try,catch,finally,throw,typeof,class,true,false,null,
+                undefined,delete,this},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`}
+
+% Styl: 8 pt czcionka maszynowa, numery wierszy w lewym marginesie, jasne tlo
+% i pojedyncza ramka. breaklines + postbreak powoduja, ze wiersz dluzszy niz
+% szerokosc strony jest zawijany ze znakiem kontynuacji, a nie wychodzi poza
+% margines (Overfull \hbox).
+\lstdefinestyle{kod}{
+  language=jsbot,
+  basicstyle=\ttfamily\fontsize{8}{9.6}\selectfont,
+  keywordstyle=\color{kodSlowo}\bfseries,
+  stringstyle=\color{kodTekst},
+  commentstyle=\color{kodKoment}\itshape,
+  numberstyle=\ttfamily\scriptsize\color{kodNum},
+  numbers=left, numbersep=7pt, stepnumber=1,
+  backgroundcolor=\color{kodTlo},
+  frame=single, rulecolor=\color{kodRama}, framesep=4pt,
+  framexleftmargin=10pt, xleftmargin=14pt,
+  breaklines=true, breakatwhitespace=false,
+  postbreak=\mbox{\textcolor{kodNum}{$\hookrightarrow$}\space},
+  showstringspaces=false, keepspaces=true, columns=fullflexible,
+  tabsize=2, upquote=true,
+  captionpos=b, abovecaptionskip=4pt, belowcaptionskip=2pt,
+  aboveskip=10pt, belowskip=4pt}
+\lstset{style=kod}
+
+% Polskie znaki w listingach. Surowe bajty UTF-8 w srodowisku lstlisting
+% albo wywoluja blad ,,Invalid UTF-8 byte sequence'' (gdy extendedchars=true),
+% albo -- po wylaczeniu extendedchars -- sa skladane w zlej kolejnosci:
+% listings przekazuje wtedy aktywny znak inputenc do \lst@token i polskie
+% litery trafiaja na poczatek wyrazu (np. ,,bez ósekretw'' zamiast
+% ,,bez sekretów''). Dlatego kazda litera ma wlasny wpis ,,literate'',
+% ktory sklada ja wprost jako znak tekstowy. Wpisy musza byc kompletne
+% (takze wielkie litery), inaczej pojedynczy bajt zostaje bez pary
+% i TeX zglasza ,,Argument of ... has an extra }'' -- dlatego listingi
+% sa dodatkowo nieulamliwe (figure[H], patrz wyzej).
+\lstset{extendedchars=false,
+  literate={ą}{{\k{a}}}1 {ć}{{\'c}}1 {ę}{{\k{e}}}1 {ł}{{\l}}1
+           {ń}{{\'n}}1 {ó}{{\'o}}1 {ś}{{\'s}}1 {ź}{{\'z}}1 {ż}{{\.{z}}}1
+           {Ą}{{\k{A}}}1 {Ć}{{\'C}}1 {Ę}{{\k{E}}}1 {Ł}{{\L}}1
+           {Ń}{{\'N}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ź}{{\'Z}}1 {Ż}{{\.{Z}}}1}
 
 % --- punkty ,,Implementacja'' jako osobny podpunkt ---------------------
 % Kazdy rozdzial konczy sie podpunktem ,,Implementacja''. Ma on wlasny
@@ -120,6 +204,10 @@ Wydział Nauk Inżynieryjnych\par}
 
 \vspace{1.2em}
 \listoffigures
+
+% Spis listingow: dziewiec fragmentow kodu z trzech plikow aplikacji.
+\vspace{1.2em}
+\lstlistoflistings
 
 \clearpage
 
@@ -194,6 +282,60 @@ dlatego w panelu administratora pozycje ,,TLS 1.3 + HSTS'' oraz
 ,,Certificate Pinning'' są oznaczone jako aktywne, a ,,mTLS x.509'' jako
 element warstwy usług wewnętrznych. Ekran panelu administratora z tymi kontrolami pokazano
 na rysunku~\ref{rys:admin}.}
+
+\noindent\textbf{Kod źródłowy.} Fragmenty kodu w tej dokumentacji pochodzą z trzech
+plików aplikacji: \texttt{login.html} (logowanie, rejestracja, passkey),
+\texttt{index.html} (profil, panel administratora, laboratorium) oraz
+\texttt{Prototyp\_autoryzacja.html} (laboratorium kryptograficzne, w którym serwer,
+brama, giełda i bot są symulowane w jednej stronie). Listingi pokazują rzeczywiste
+funkcje, a nie pseudokod: zachowano nazwy, komunikaty błędów i kolejność instrukcji.
+Bardzo długie wiersze podzielono, aby zmieściły się na szerokości strony, a emoji
+z komunikatów pominięto, bo czcionka dokumentu ich nie zawiera. Każdy listing zamyka
+akapit ,,\textbf{Co robi ten kod}'', który wiąże kolejne wiersze z opisem z podrozdziału.
+
+\begin{figure}[H]
+\begin{lstlisting}[caption={Brama sieciowa: cztery kontrole w funkcji \texttt{gate()}},label={kod:gate}]
+const WL = ['GET /market/price', 'GET /market/candles', 'POST /orders',
+            'DELETE /orders', 'GET /account/balance', 'POST /rt/ticket'];
+
+async function gate(tok, scope, ep) {
+  // 1. rate limit: okno przesuwne 10 s, maks. 12 żądań na klucz API
+  DB.rl = DB.rl.filter(t => now() - t < 10000);
+  DB.rl.push(now());
+  if (DB.rl.length > 12)
+    throw '429 Brama: przekroczono limit zapytań (Retry-After: 10 s)';
+
+  // 2. podpis tokenu, termin ważności i identyfikator sesji na denyliscie
+  const c = await vjwt(tok).catch(e => { throw '401 ' + e });
+
+  // 3. zakres wymagany przez operację musi być w tokenie
+  if (scope && !(c.scope || []).includes(scope))
+    throw `403 brak uprawnienia ${scope} (zakresy: ${(c.scope || []).join(', ')})`;
+
+  // 4. para metoda--ścieżka musi być na whiteliscie endpointów
+  if (ep && !WL.includes(ep))
+    throw `404 Brama: ${ep} poza whitelistą endpointów i metod`;
+  return c;
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} Funkcja jest jedynym wejściem do serwera
+zarządzającego, więc wszystkie cztery kontrole z tabeli~\ref{tab:zagrozenia} i z opisu
+powyżej są wykonywane w jednym miejscu i w stałej kolejności. Tablica \texttt{WL}
+zawiera sześć dopuszczonych par metoda--ścieżka; żądanie spoza niej nie dociera do
+logiki biznesowej niezależnie od tego, jaki token ze sobą niesie. Wiersze 5--9
+obsługują limit przepustowości: z tablicy \texttt{DB.rl} usuwane są wpisy starsze niż
+10 sekund, bieżące żądanie zostaje dopisane, a trzynaste w tym oknie kończy pracę
+wyjątkiem \texttt{429}. Wiersz 12 wywołuje \texttt{vjwt()}, która sprawdza podpis
+RS256, termin \texttt{exp} i obecność \texttt{sid} na denyliscie, i zamienia każdy
+błąd na odpowiedź \texttt{401} z zachowaniem przyczyny. Wiersze 15--16 porównują
+zakres wymagany przez operację z tablicą \texttt{scope} w tokenie i zwracają
+\texttt{403} wraz z listą zakresów, które bot faktycznie posiada, a wiersze 19--20
+kończą żądanie odpowiedzią \texttt{404}, jeśli para metoda--ścieżka nie występuje na
+whiteliscie. Dzięki temu kolejność ,,limit, token, zakres, endpoint'' jest wymuszona
+przez kod, a nie przez konwencję wywołań: nawet nowy endpoint dopisany do serwera
+pozostaje niewidoczny, dopóki nie znajdzie się na liście \texttt{WL}.
 
 \begingroup
 % Tabela 1 dziedziczy globalne \arraystretch{1.25} z preambuly, przez co 7 wierszy
@@ -324,6 +466,46 @@ w panelu 7 laboratorium: prezentuje nadawcę \texttt{no-reply@botguard.app}, odb
 \texttt{401}, a sam kod nie trafia do dziennika zdarzeń. Ekran logowania i rejestracji
 przedstawia rysunek~\ref{rys:login}.}
 
+\begin{figure}[H]
+\begin{lstlisting}[caption={Hasło i drugi czynnik: \texttt{pbk()} oraz \texttt{totp()} z pliku \texttt{login.html}},label={kod:haslo}]
+async function pbk(pw, salt) {
+  const k = await S.importKey('raw', E.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await S.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 150000 }, k, 256));
+}
+
+async function totp(sec, t = Date.now()) {
+  let c = Math.floor(t / 30000), b = new Uint8Array(8);
+  for (let i = 7; i >= 0; i--) { b[i] = c & 255; c = Math.floor(c / 256); }
+  const h = await hmac(sec, b, 'SHA-1'), o = h[19] & 15;
+  const n = (((h[o] & 127) << 24) | (h[o + 1] << 16)
+             | (h[o + 2] << 8) | h[o + 3]) % 1e6;
+  return String(n).padStart(6, '0');
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} \texttt{pbk()} nie liczy skrótu zwykłą funkcją
+mieszającą, lecz korzysta z mechanizmu wyprowadzania klucza: hasło jest importowane
+jako materiał wejściowy (\texttt{importKey} z typem \texttt{'raw'}), a następnie
+przeliczane ze 150\,000 iteracji SHA-256 i losową solą na 256 bitów wyniku. Sól jest
+przekazywana w bajtach (\texttt{unhex}), więc ten sam ciąg znaków daje różne skróty na
+dwóch kontach -- bez soli atakujący mógłby porównać wyciek z gotową tablicą skrótów
+popularnych haseł. Liczba iteracji jest w prototypie odpowiednikiem Argon2id z punktu
+2.1: WebCrypto nie udostępnia Argon2id, ale zasada pozostaje ta sama, czyli z rozmysłem
+drogi algorytm, który zniechęca do łamania hasła siłowo. Wiersze 2--4 pokazują też, że
+do magazynu trafia wyłącznie wynik \texttt{deriveBits} w zapisie szesnastkowym, nigdy
+samo hasło.\\par
+\texttt{totp()} zamienia czas na licznik 30-sekundowych kroków (\texttt{c}), zapisuje go
+w ośmiu bajtach od najstarszego do najmłodszego, a następnie liczy HMAC-SHA-1 z klucza
+TOTP. Z wyniku pobierany jest ostatni półbajt jako przesunięcie (\texttt{o}), z niego
+cztery bajty z wyzerowanym najwyższym bitem i reszta z dzielenia przez milion --
+powstaje liczba 0--999\,999 dopełniona zerami do sześciu cyfr. Wywołujący porównuje ten
+kod z wpisanym, a następnie powtarza obliczenie dla \texttt{Date.now() - 30000}, czyli
+dla kroku poprzedniego; to drugie porównanie jest jedynym miejscem, w którym system
+toleruje różnicę zegarów między telefonem a komputerem, i wyjaśnia, dlaczego kod
+wpisany sekundę przed zmianą nadal jest przyjmowany.
+
 \subsection{Cykl życia tokenów}
 
 Po poprawnym zalogowaniu serwer nie prosi użytkownika o hasło przy każdym kliknięciu.
@@ -369,6 +551,51 @@ Po zalogowaniu dane sesji są przechowywane w \texttt{sessionStorage} (klucz
 \texttt{bg.session}), aby odświeżenie karty nie kończyło pracy z panelem; sam refresh
 token pozostaje w ciasteczku \texttt{HttpOnly}/Secure, a kod aplikacji nigdy nie ma
 dostępu do jego treści.}
+
+\begin{figure}[H]
+\begin{lstlisting}[caption={Wydanie tokenów i rotacja z wykrywaniem kradzieży (\texttt{Prototyp\_autoryzacja.html})},label={kod:rotacja}]
+async function issue(fam) {
+  U.at = await jwt({ sub: 'dawid', sid: fam, role: 'user',
+                     exp: Math.floor(now() / 1000) + 600 });
+  const rt = hex(rnd(24));
+  DB.refresh[rt] = { fam, used: false };
+  U.oldRt = U.rt; U.rt = rt;
+}
+
+const refresh = go(async tok => {
+  tok = tok || U.rt;
+  const r = DB.refresh[tok];
+  if (!r) throw 'Nieznany refresh token';
+  if (DB.revoked.has(r.fam)) throw 'Sesja unieważniona, zaloguj się ponownie';
+  if (r.used) {                        // ponowne użycie = kradzież
+    DB.revoked.add(r.fam);             // denylista całej rodziny sesji
+    U.at = U.rt = null;
+    throw 'użyto unieważnionego refresh tokena: sesja zablokowana';
+  }
+  r.used = true;
+  await issue(r.fam);
+  log('Rotacja: stary refresh token unieważniony, wydano nowy komplet', 'ok');
+});
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} \texttt{issue()} wydaje komplet poświadczeń dla
+jednej rodziny sesji \texttt{fam}: w liniach 2--3 powstaje access token przez
+\texttt{jwt()}, która składa nagłówek, treść i podpis RS256 w zapisie base64url, a
+znacznik \texttt{exp} ustawia na 600 sekund od chwili bieżącej (stąd licznik TTL w
+profilu). W linii 4 losowane jest 24 bajty refresh tokena, w linii 5 token trafia do
+tablicy \texttt{DB.refresh} razem z nazwą rodziny i znacznikiem \texttt{used: false}, a
+linia 6 zachowuje poprzedni token jako \texttt{oldRt} -- właśnie ten identyfikator
+wykorzystuje scenariusz ,,Atak: użyj starego RT''.\\par
+Funkcja \texttt{refresh()} pokazuje całą rotację. Linie 10--12
+odnajdują rekord tokena w bazie i kończą pracę, jeśli token jest nieznany. Linia 13
+sprawdza denylistę rodziny: po wylogowaniu, cofnięciu dostępu botowi albo użyciu
+wyłącznika awaryjnego cała rodzina jest unieważniona, więc nawet ważny token nie
+odnowi sesji. Linie 14--18 to sedno wykrywania kradzieży: token oznaczony jako
+\texttt{used} mógł trafić do atakującego, dlatego rodzina ląduje na denyliscie,
+wszystkie poświadczenia są czyszczone, a wyjątek trafia do dziennika. Wreszcie linie
+19--21 oznaczają bieżący token jako zużyty i wydają nowy komplet, dzięki czemu każdy
+refresh unieważnia poprzedni -- dokładnie tak, jak opisano w punkcie 2.2.
 
 \subsection{Pierwsza wizyta w systemie -- droga nowego użytkownika}
 
@@ -435,6 +662,48 @@ bramę sieciową -- chroni ona ekran logowania przed zalewem żądań i zgadywan
 Droga kończy się na pustym koncie: bez podłączonego bota nie ma czego przejąć, a ryzyko
 pojawia się dopiero wraz z pierwszym kluczem giełdowym (punkt 3.3). Cały opisany przebieg
 odbywa się na ekranie z rysunku~\ref{rys:login}.
+
+\noindent\textbf{Kod źródłowy.} Zapis konta jest jednym miejscem, w którym spotykają się
+wyniki wszystkich sześciu kroków, dlatego warto zobaczyć, co dokładnie trafia do
+magazynu przeglądarki po naciśnięciu ,,Weryfikuj i utwórz konto'' (krok 4) lub ,,Pomiń
+skanowanie'' (ten sam zapis ze znacznikiem pominięcia).
+
+\begin{figure}[H]
+\begin{lstlisting}[caption={Kody zapasowe i zapis konta: \texttt{commitAccount()} z pliku \texttt{login.html}},label={kod:rejestracja}]
+async function commitAccount() {
+  // 10 kodów zapasowych; do magazynu trafiają tylko ich skróty SHA-256
+  REG.codes = Array.from({ length: 10 },
+    () => hex(rnd(2)).toUpperCase() + hex(rnd(2)).toUpperCase() + '-' +
+          hex(rnd(2)).toUpperCase() + hex(rnd(2)).toUpperCase());
+  REG.rec = await Promise.all(REG.codes.map(c => sha('bg:' + c)));
+  DB[REG.email] = { name: REG.name, email: REG.email, salt: REG.salt,
+    pw: REG.hash, totp: REG.totp, totpVerified: !REG.pending2fa,
+    passkey: null, rec: REG.rec, emailVerified: !!REG.verified,
+    created: Date.now() };
+  saveUsers(DB);
+  REG.step = 5; renderReg();
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} Linie 3--5 generują dziesięć kodów zapasowych w
+formacie czterech par znaków szesnastkowych rozdzielonych myślnikiem; losowość pochodzi
+z \texttt{crypto.getRandomValues}, a nie z \texttt{Math.random}, więc kody nie poddają
+się przewidzeniu na podstawie czasu. Linia 6 liczy równolegle (\texttt{Promise.all})
+skróty SHA-256 wszystkich kodów, dodając do każdego przedrostek \texttt{'bg:'} --
+zabieg ten oddziela przestrzeń skrótów kodów zapasowych od innych skrótów w aplikacji,
+więc ten sam ciąg użyty w dwóch miejscach nie da tej samej wartości. Do tablicy
+\texttt{REG.rec} trafiają wyłącznie skróty, nigdy gotowe kody, i to one są porównywane
+przy logowaniu kodem zapasowym.\\par
+Linie 7--10 tworzą rekord konta: sól i skrót hasła z kroku 2, klucz TOTP z kroku 4,
+dziesięć skrótów kodów zapasowych, informację o potwierdzeniu adresu e-mail oraz
+znacznik \texttt{totpVerified}. Ten ostatni jest wyliczany jako
+\texttt{!REG.pending2fa}, czyli po pominięciu skanowania przyjmuje wartość
+\texttt{false} -- właśnie ta wartość sprawia, że logowanie przepuszcza użytkownika bez
+kodu, ale panel pokazuje ,,MFA nieaktywne''. Linia 11 zapisuje całą tablicę kont w
+\texttt{localStorage}, a linia 12 przechodzi do kroku 5 kreatora. W rekordzie nie ma
+ani jednego hasła ani jawnego kodu zapasowego, więc kopia tej pamięci nie pozwala się
+zalogować -- można z niej odczytać wyłącznie sól, skróty i klucz TOTP.
 
 % =====================================================================
 %  3. AUTORYZACJA BOTA
@@ -527,6 +796,58 @@ whitelistą), ponieważ bot nie posiada tych uprawnień w ogóle. Odnowienie tok
 odbywa się podpisanym żądaniem HMAC, więc nawet przechwycenie ruchu nie pozwala wydać
 sobie nowego tokenu bez znajomości sekretu.}
 
+\begin{figure}[H]
+\begin{lstlisting}[caption={Podpis i weryfikacja pakietu bota: \texttt{canon()}, \texttt{pack()} i \texttt{verifyPacket()}},label={kod:hmac}]
+// ten sam porządek bajtów musi powstać po obu stronach podpisu
+const canon = b => JSON.stringify(Object.keys(b).sort().map(k => [k, b[k]]));
+
+async function pack(x, dt = 0) {
+  const b = { key: B.key, ts: now() - dt, nonce: hex(rnd(8)), ...x };
+  return { b, sig: hex(await hmac(E.encode(B.secret), canon(b))) };
+}
+
+async function verifyPacket(b, sig) {
+  if (!DB.bot || DB.killed || DB.revoked.has(DB.bot.sid))
+    throw '403 dostęp bota unieważniony';
+  if (b.key !== DB.bot.key) throw '401 nieznany API_KEY';
+  const sec = await unseal(DB.bot.sealed);      // sekret tylko w pamięci
+  if (hex(await hmac(E.encode(sec), canon(b))) !== sig)
+    throw '400 podpis HMAC niezgodny: dane zmienione po drodze';
+  if (Math.abs(now() - b.ts) > 5000)
+    throw '400 timestamp starszy niż 5 s: zlecenie odrzucone';
+  for (const [k, t] of DB.nonces) if (now() - t > 300000) DB.nonces.delete(k);
+  if (DB.nonces.has(b.nonce))
+    throw '401 nonce już użyty (cache 5 min): atak powtórzeniowy zablokowany';
+  DB.nonces.set(b.nonce, now());
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} Podpis działa tylko wtedy, gdy obie strony zamienią
+obiekt na dokładnie ten sam ciąg bajtów -- dlatego powstaje \texttt{canon()} (linia 2):
+bierze nazwy pól, sortuje je rosnąco i zapisuje jako tablicę par
+\texttt{[nazwa, wartość]}. Bez sortowania kolejność właściwości obiektu zależałaby od
+kolejności ich dopisania, więc ten sam pakiet wysłany przez inną wersję kodu dawałby
+inny podpis.\\par
+\texttt{pack()} (linie 4--7) buduje kopertę żądania: identyfikator klucza, znacznik
+czasu, losowy nonce ośmiu bajtów oraz właściwe polecenie (\texttt{...x}, np. strona,
+ilość i cena zlecenia). Podpisem jest HMAC-SHA-256 z sekretu bota po kanonicznej
+postaci całej koperty -- sekret nie opuszcza więc bota, a jednocześnie każda zmiana
+pola unieważnia podpis.\\par
+\texttt{verifyPacket()} odtwarza tę kontrolę po stronie serwera i robi to w ustalonej
+kolejności. Linie 10--11 sprawdzają, czy bot istnieje, czy nie został wyłączony
+wyłącznikiem i czy jego \texttt{sid} nie trafił na denylistę (\texttt{403}). Linia 12
+odrzuca nieznany \texttt{API\_KEY} (\texttt{401}). W linii 13 sekret jest odwijany z
+koperty kryptograficznej z punktu 3.3 i istnieje wyłącznie w pamięci na czas
+porównania. Linie 14--15 liczą podpis z odebranych danych i porównują go z przesłanym;
+różnica oznacza, że ktoś zmienił treść po podpisaniu (\texttt{400}). Linie 16--17
+pilnują okna czasowego 5 sekund, a linie 18--21 prowadzą pamięć nonce: wpisy starsze
+niż 5 minut są usuwane, powtórzony nonce kończy żądanie odpowiedzią \texttt{401}, a
+nowy zostaje zapisany. Uwaga techniczna: porównanie podpisów przez \texttt{!==} nie
+jest odporne na analizę czasu wykonania; w rozwiązaniu produkcyjnym stosuje się
+porównanie w stałym czasie, natomiast różnica jest nieodtwarzalna dla atakującego
+działającego przez sieć.
+
 \subsection{Bezpieczne przechowywanie kluczy giełdowych użytkownika}
 
 Aby bot mógł handlować na prawdziwej giełdzie (np. Binance czy Kraken), użytkownik
@@ -565,6 +886,50 @@ owinięty DEK. Próba odszyfrowania obcym kluczem kończy się niepowodzeniem, c
 odbywa się bez udziału użytkownika i bez zmiany klucza giełdowego -- wystarczy ponownie
 zapisać ten sam sekret pod nowym DEK. Formę zapisu widać na rysunku~\ref{rys:sekrety}
 oraz w karcie ,,Klucz giełdowy'' panelu administratora (rysunek~\ref{rys:admin}).}
+
+\begin{figure}[H]
+\begin{lstlisting}[caption={Szyfrowanie kopertowe: \texttt{seal()} i \texttt{unseal()} (\texttt{Prototyp\_autoryzacja.html})},label={kod:koperta}]
+// DEK szyfruje sekret, a KEK z modułu KMS owija DEK
+async function seal(plain) {
+  const dek = await S.generateKey({ name: 'AES-GCM', length: 256 }, true,
+                                  ['encrypt', 'decrypt']);
+  const iv = rnd(12), iv2 = rnd(12);
+  const ct = await S.encrypt({ name: 'AES-GCM', iv }, dek, E.encode(plain));
+  const wk = await S.encrypt({ name: 'AES-GCM', iv: iv2 }, KMS,
+                             await S.exportKey('raw', dek));
+  return { iv: hex(iv), ct: hex(ct), iv2: hex(iv2), wk: hex(wk) };
+}
+
+async function unseal(r) {
+  const raw = await S.decrypt({ name: 'AES-GCM', iv: unhex(r.iv2) },
+                              KMS, unhex(r.wk));
+  const dek = await S.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  return D.decode(await S.decrypt({ name: 'AES-GCM', iv: unhex(r.iv) },
+                                  dek, unhex(r.ct)));
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} \texttt{seal()} wykonuje dwa niezależne szyfrowania.
+Najpierw (linia 3) powstaje losowy klucz danych \texttt{dek} w trybie AES-256-GCM;
+jest on oznaczony jako eksportowalny, bo musi go owinąć klucz nadrzędny, ale żyje tylko
+w pamięci tej funkcji. Linia 5 losuje dwa odrębne wektory inicjujące: \texttt{iv} dla
+szyfrogramu sekretu i \texttt{iv2} dla operacji owijania DEK. Rozdzielenie jest
+konieczne, ponieważ w trybie GCM powtórzenie pary klucz--IV niszczy bezpieczeństwo
+szyfru, a oba szyfrowania korzystają przecież z tego samego klucza \texttt{KMS}.
+Następnie sekret jest szyfrowany kluczem \texttt{dek} (linia 6), a sam \texttt{dek} --
+kluczem \texttt{KMS}, który w przeglądarce powstaje jako nieeksportowalny (linie 7--8).
+Wynikiem jest dokładnie czteropolowy rekord z punktu 3.3: \texttt{iv}, \texttt{ct},
+\texttt{iv2} i \texttt{wk}, zapisany w postaci szesnastkowej, więc nadaje się do
+umieszczenia w bazie bez żadnych danych binarnych.\\par
+\texttt{unseal()} idzie tą samą drogą w odwrotnym kierunku: odszyfrowuje owinięty DEK
+kluczem \texttt{KMS} i tą samą parą IV, którą użyto przy owijaniu (linie 13--14),
+importuje odzyskany klucz z flagą \texttt{extractable: false} (linia 15), a na końcu
+odszyfrowuje sekret właściwym IV i zwraca go jako tekst (linie 16--17). Klucz
+\texttt{dek} istnieje więc wyłącznie między tymi dwiema instrukcjami, a sekret pojawia
+się w pamięci tylko na czas podpisania jednego zlecenia. Właśnie dlatego scenariusz
+,,Kradzież bazy danych'' kończy się niepowodzeniem: bez \texttt{KMS} nie da się wykonać
+pierwszego odszyfrowania, a bez niego pozostałe pola są bezużytecznym ciągiem znaków.
 
 % =====================================================================
 %  4. KONTROLA SESJI I TRANSAKCJI
@@ -614,6 +979,66 @@ z podpisem klucza bota. Dzięki temu nawet przejęcie kanału nie pozwala ominą
 przepustowości ani kontroli zakresów, ponieważ kanał nie ma uprawnień do składania
 zleceń.}
 
+\begin{figure}[H]
+\begin{lstlisting}[caption={Bilet jednorazowy i heartbeat kanału czasu rzeczywistego},label={kod:rt}]
+const getTicket = go(async () => {
+  const c = await gate(B.token, 'read:market_data', 'GET /market/candles');
+  const t = hex(rnd(12));
+  DB.tickets[t] = { exp: now() + 8000, used: false, sid: c.sid };
+  B.ticket = t;
+  log('Wydano jednorazowy bilet sesyjny (ważny 8 s)', 'ok');
+});
+
+const connect = go(async () => {
+  const k = DB.tickets[B.ticket];
+  if (!k) throw 'Handshake: brak biletu';
+  if (k.used) throw 'Handshake: bilet już użyty, połączenie odrzucone';
+  if (k.exp < now()) throw 'Handshake: bilet wygasł';
+  k.used = true;
+  CH = { beats: 0, iv: setInterval(beat, 5000) };
+  log('Handshake OK: kanał WebSocket otwarty (token nie trafił do URL)', 'ok');
+});
+
+async function beat() {
+  if (!CH) return;
+  CH.beats++;
+  try {
+    try { await vjwt(B.token); }              // czy token jeszcze ważny?
+    catch (e) {
+      if (String(e).includes('wygasł')) {     // ciche odświeżenie w tle
+        await botAuth();
+        log('Ciche odświeżenie poświadczeń w tle', 'ok');
+      } else throw e;
+    }
+  } catch (e) {
+    return drop('reautoryzacja nieudana: ' + (e && e.message || e));
+  }
+  log('heartbeat #' + CH.beats);
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} \texttt{getTicket()} nie wydaje biletu bez kontroli:
+w linii 2 woła bramę z zakresem \texttt{read:market\_data}, więc limit przepustowości,
+ważność tokenu i uprawnienia są sprawdzone jeszcze przed wydaniem biletu. Bilet
+(linia 3) to 12 losowych bajtów; w linii 4 trafia do tablicy \texttt{DB.tickets} razem
+z terminem ważności \texttt{now() + 8000}, znacznikiem jednorazowości i
+identyfikatorem sesji, dzięki czemu serwer wie, do kogo bilet należy. Sam token nie
+jest nigdzie zapisywany jako część biletu -- w adresie połączenia i w logach widnieje
+wyłącznie losowy identyfikator.\\par
+\texttt{connect()} (linie 9--17) sprawdza trzy warunki w kolejności: istnienie biletu,
+brak wcześniejszego użycia i termin ważności; każdy błąd kończy handshake. Dopiero po
+tych kontrolach bilet zostaje oznaczony jako zużyty, a kanał otwiera
+\texttt{setInterval} z pulsem co 5 sekund (linia 15) -- drugie kliknięcie ,,Połącz''
+tym samym biletem zostaje więc odrzucone.\\par
+Każdy puls to wywołanie \texttt{beat()}: licznik \texttt{CH.beats} rośnie, a ważność
+tokenu jest sprawdzana przez \texttt{vjwt()} (linia 23). Jeśli token wygasł, bot
+odnawia go po cichu podpisanym żądaniem HMAC (\texttt{botAuth()}) i dziennik notuje to
+jako zwykłe zdarzenie -- połączenie nie jest zrywane. Każdy inny błąd, a także
+nieudana reautoryzacja, trafia do \texttt{drop()}, która zatrzymuje interwał i zamyka
+kanał. Funkcję tę wywołuje również cofnięcie botowi dostępu i wyłącznik awaryjny, więc
+unieważnienie poświadczeń zrywa kanał natychmiast, bez czekania na następny puls.
+
 \subsection{Bezpieczniki transakcyjne (Safety Rails \& Kill Switch)}
 
 Nawet najlepiej zabezpieczony system autoryzacji nie zastąpi twardej kontroli ryzyka. W
@@ -652,6 +1077,49 @@ bezpiecznik, każda zmiana progu i każdorazowe użycie wyłącznika trafia do d
 z czasem, treścią zdarzenia i kategorią. Scenariusze te odtwarza widok ,,Laboratorium''
 pokazany na rysunku~\ref{rys:lab}.}
 
+\begin{figure}[H]
+\begin{lstlisting}[caption={Kolejność kontroli w serwerze zleceń: \texttt{srvOrder()}},label={kod:rails}]
+async function srvOrder(p, tok) {
+  await gate(tok, 'trade:execute_orders', 'POST /orders');  // 1. brama
+  await verifyPacket(p.b, p.sig);                           // 2. podpis
+  const o = p.b;
+  if (EX.susp)
+    throw 'RAIL: handel zawieszony do końca doby (Max Daily Drawdown)';
+  if (o.qty * o.price > equity() * DB.lim.pos / 100)
+    throw `RAIL: pozycja ${(o.qty * o.price).toFixed(0)} USDT przekracza `
+        + `${DB.lim.pos}% kapitału`;
+  if (Math.abs(o.price - EX.px) / EX.px * 100 > DB.lim.slip)
+    throw `RAIL: odchylenie ceny od rynku większe niż ${DB.lim.slip}%`;
+  const k = await unseal(DB.exKey);     // klucz giełdowy tylko na czas podpisu
+  log(`klucz giełdowy (${k.length} zn.) odszyfrowany w RAM, potem usunięty`);
+  if (o.side == 'buy' && o.qty * o.price > EX.usdt) throw 'Giełda: brak środków';
+  if (o.side == 'sell' && o.qty > EX.btc) throw 'Giełda: brak BTC';
+  fills(o) ? fill(o)
+           : (EX.open.push(o), log('Zlecenie przyjęte, czeka w księdze', 'wn'));
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} Funkcja pokazuje fizyczną kolejność warstw, o której
+mówi punkt 4.2. Linia 2 przepuszcza zlecenie przez bramę (limit, token, zakres,
+whitelista endpointów), a linia 3 przez weryfikację podpisu HMAC z punktu 3.2 -- do
+tego momentu zlecenie nie jest jeszcze zleceniem, tylko żądaniem. Dopiero potem
+uruchamiane są bezpieczniki: zawieszenie handlu po przekroczeniu dziennego limitu
+straty (linie 5--6), limit pozycji liczony jako procent kapitału, gdzie
+\texttt{equity()} to suma wolnych środków i wyceny posiadanych bitcoinów (linie 7--9)
+oraz tolerancja poślizgu względem kursu rynkowego (linie 10--11). Każde odrzucenie
+kończy pracę wyjątkiem z przedrostkiem \texttt{RAIL}, więc w dzienniku od razu widać,
+że zadziałał bezpiecznik, a nie giełda.\\par
+Dopiero po tych kontrolach odszyfrowywany jest klucz giełdowy (linia 12) -- zlecenie
+odrzucone przez bezpiecznik nie dotyka więc materiału kluczowego w ogóle. Dziennik
+zapisuje wyłącznie długość odszyfrowanego klucza, nigdy jego treść. Linie 14--15
+sprawdzają salda po stronie giełdy (brak USDT przy kupnie, brak BTC przy sprzedaży), a
+linie 16--17 decydują o realizacji: zlecenie zgodne z rynkiem jest wykonywane od razu,
+a w przeciwnym razie trafia do księgi zleceń oczekujących. Zawieszenie handlu
+ustawiane jest poza tą funkcją, w cyklicznym przeliczeniu kapitału: gdy strata
+przekroczy próg, flaga \texttt{EX.susp} zostaje włączona, otwarte zlecenia są
+anulowane, a każde kolejne wejście do \texttt{srvOrder()} kończy się w linii 6.
+
 \subsection{Dziennik audytu decyzji bramy}
 
 Aby każdą decyzję bezpieczeństwa można było później odtworzyć, system prowadzi
@@ -663,6 +1131,43 @@ uruchomienie wyłącznika awaryjnego. Wpis zawiera czas, treść zdarzenia i kat
 danych osobowych. Dziennik jest tylko do dopisywania -- aplikacja nie udostępnia
 operacji edycji ani usuwania wpisów, a w panelu administratora jest widoczny na żywo.
 Panel z tym dziennikiem pokazano na rysunku~\ref{rys:audyt}.
+
+\begin{figure}[H]
+\begin{lstlisting}[caption={Zapis wpisu do dziennika: \texttt{log()} z laboratorium i \texttt{aud()} z panelu},label={kod:audyt}]
+// laboratorium: jeden wiersz dziennika, bez sekretów
+function log(m, k) {
+  const d = document.createElement('div');
+  d.className = k || '';
+  d.textContent = new Date(now()).toLocaleTimeString() + '  ' + m;
+  $('log').prepend(d);
+}
+
+// panel użytkownika: wpis z czasem, treścią i kategorią
+function aud(m, k) {
+  ST.au.unshift([hm(), m, k || 'o']);
+  ST.au = ST.au.slice(0, 14);       // bufor tylko do dopisywania
+}
+\end{lstlisting}
+\end{figure}
+
+\noindent\textbf{Co robi ten kod.} Obie funkcje robią to samo na dwóch widokach:
+dokładają wpis na początek listy, więc najnowsze zdarzenie jest zawsze pierwsze, i
+przypisują mu kategorię (\texttt{k}), która w interfejsie odpowiada kolorowi tekstu --
+\texttt{o} to operacja poprawna, \texttt{w} ostrzeżenie, \texttt{e} zdarzenie
+zablokowane. W laboratorium wpis jest budowany przez \texttt{createElement} i
+\texttt{textContent}, a nie przez wstawianie HTML: gdyby komunikat zawierał znaki
+\texttt{<} lub \texttt{>}, trafiłyby do dziennika jako tekst, a nie jako znaczniki, więc
+złośliwa treść nie może zmienić wyglądu strony. Czas pochodzi z
+\texttt{now()}, czyli z zegara symulacji, dzięki czemu po przycisku ,,Przewiń zegar
++11 min'' wpisy pokazują przesuniętą godzinę.\\par
+W panelu użytkownika wpis jest trójką \texttt{[czas, treść, kategoria]} dopisywaną przez
+\texttt{unshift}, a lista jest przycinana do 14 pozycji. Oba bufory żyją w pamięci
+strony, co w prototypie oznacza, że po odświeżeniu wracają wpisy startowe; w
+rozwiązaniu docelowym ten sam interfejs zapisuje do tabeli append-only, w której nie ma
+operacji edycji ani usuwania. Komunikaty zawierają nazwy zakresów, identyfikatory sesji
+i pierwsze znaki nonce, ale nie zawierają haseł, tokenów, sekretów ani klucza
+giełdowego -- dlatego dziennik można bezpiecznie pokazywać administratorowi i zrzut
+ekranu z nim może trafić do dokumentacji.
 
 % =====================================================================
 %  ROZDZIAL 5 -- MACIERZ ZGODNOSCI
