@@ -81,11 +81,11 @@
 % niezalezna od numeracji rozdzialow, wiec w tresci odwolujemy sie do niej
 % przez \ref (etykiety kod:...).
 %
-% Pakiet float daje opcje [H]: listing jest umieszczany dokladnie w miejscu
-% wywolania i -- co wazne -- nie jest lamany przez granice strony. Bez tego
-% lamanie listingu razem z tabela ,,literate'' (patrz nizej) konczy sie
-% bledem ,,Argument of ... has an extra }''.
-\usepackage{float}
+% Listing stoi w figure[H] (pakiet float wczytany wyzej, przy rysunkach):
+% dzieki temu jest umieszczany dokladnie w miejscu wywolania i -- co wazne --
+% nie jest lamany przez granice strony. Bez tego lamanie listingu razem
+% z tabela ,,literate'' (patrz nizej) konczy sie bledem
+% ,,Argument of ... has an extra }''.
 \usepackage{listings}
 \renewcommand{\lstlistingname}{Kod}
 \renewcommand{\lstlistlistingname}{Spis kodów źródłowych}
